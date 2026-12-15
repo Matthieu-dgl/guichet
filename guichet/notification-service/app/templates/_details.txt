@@ -1,0 +1,10 @@
+{{ r.event_title }}
+{{ r.starts_at | date }}
+{{ r.venue_name }} — {{ r.venue_address }}
+
+{% for line in r.lines %}
+  {{ line.quantity }} × {{ line.label }} ({{ line.unit_price_cents | price(r.currency) }}) : {{ line.subtotal_cents | price(r.currency) }}
+{% endfor %}
+  Total ({{ r.seats }} place{{ "s" if r.seats > 1 }}) : {{ r.total_cents | price(r.currency) }}
+
+Référence : {{ r.reference }}

@@ -1,0 +1,11 @@
+Bonjour {{ r.first_name }},
+
+{% if r.paid %}Votre paiement est bien reçu et vos places sont confirmées.{% else %}Vos places sont confirmées.{% endif %}
+
+
+{% include "_details.txt" %}
+
+Gardez cette référence : avec votre adresse e-mail, elle permet de retrouver ou d'annuler votre réservation.
+Voir ma réservation : {{ reservation_url }}
+
+— Guichet

@@ -1,5 +1,6 @@
 package fr.guichet.reservation.reservation;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -88,11 +89,22 @@ public class Reservation {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    /** Fin du blocage des places tant que le paiement n'est pas fait. */
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
+    @Column(name = "paid_at")
+    private Instant paidAt;
+
+    @Column(nullable = false)
+    private boolean refunded;
+
     protected Reservation() {
     }
 
+    /** Payante : en attente de paiement pendant paymentHold (au plus jusqu'au début). Gratuite : confirmée. */
     Reservation(String reference, CataloguePerformance performance, Customer customer, List<ReservationLine> lines,
-            Instant now) {
+            Instant now, Duration paymentHold) {
         this.id = UUID.randomUUID();
         this.reference = reference;
         this.performanceId = performance.id();
@@ -110,24 +122,66 @@ public class Reservation {
         this.seats = lines.stream().mapToInt(ReservationLine::quantity).sum();
         this.totalCents = lines.stream().mapToInt(ReservationLine::subtotalCents).sum();
         this.currency = performance.currency();
-        this.status = ReservationStatus.CONFIRMED;
         this.createdAt = now;
+        if (totalCents > 0) {
+            this.status = ReservationStatus.PENDING_PAYMENT;
+            Instant holdEnd = now.plus(paymentHold);
+            this.expiresAt = holdEnd.isBefore(startsAt) ? holdEnd : startsAt;
+        } else {
+            this.status = ReservationStatus.CONFIRMED;
+        }
     }
 
-    /** Annulable tant que la séance n'a pas commencé. */
+    public boolean awaitsPayment() {
+        return status == ReservationStatus.PENDING_PAYMENT;
+    }
+
+    /** Le client peut encore payer : en attente, et ni le délai ni la séance ne sont dépassés. */
+    public boolean isPayable(Instant now) {
+        return awaitsPayment() && now.isBefore(expiresAt) && now.isBefore(startsAt);
+    }
+
+    public boolean isPaymentOverdue(Instant now) {
+        return awaitsPayment() && !now.isBefore(expiresAt);
+    }
+
+    /** Annulable (et remboursable si payée) tant que la séance n'a pas commencé. */
     public boolean isCancellable(Instant now) {
-        return status == ReservationStatus.CONFIRMED && now.isBefore(startsAt);
+        return (status == ReservationStatus.CONFIRMED || awaitsPayment()) && now.isBefore(startsAt);
     }
 
-    void cancel(Instant now) {
-        if (status == ReservationStatus.CANCELLED) {
-            throw new ConflictException("Cette réservation est déjà annulée.");
+    void checkCancellable(Instant now) {
+        switch (status) {
+            case CANCELLED -> throw new ConflictException("Cette réservation est déjà annulée.");
+            case EXPIRED -> throw new ConflictException("Cette réservation a expiré faute de paiement.");
+            default -> {
+            }
         }
         if (!now.isBefore(startsAt)) {
             throw new ConflictException("La séance a commencé : la réservation ne peut plus être annulée.");
         }
-        status = ReservationStatus.CANCELLED;
-        cancelledAt = now;
+    }
+
+    void cancel(Instant now, boolean refunded) {
+        checkCancellable(now);
+        this.status = ReservationStatus.CANCELLED;
+        this.cancelledAt = now;
+        this.refunded = refunded;
+    }
+
+    void markPaid(Instant now) {
+        if (!awaitsPayment()) {
+            throw new IllegalStateException("Réservation " + reference + " : pas en attente de paiement (" + status + ")");
+        }
+        status = ReservationStatus.CONFIRMED;
+        paidAt = now;
+    }
+
+    void expire() {
+        if (!awaitsPayment()) {
+            throw new IllegalStateException("Réservation " + reference + " : pas en attente de paiement (" + status + ")");
+        }
+        status = ReservationStatus.EXPIRED;
     }
 
     public UUID getId() {
@@ -204,6 +258,18 @@ public class Reservation {
 
     public Instant getCancelledAt() {
         return cancelledAt;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    public Instant getPaidAt() {
+        return paidAt;
+    }
+
+    public boolean isRefunded() {
+        return refunded;
     }
 
     /** Coordonnées déjà nettoyées (espaces, casse de l'e-mail). */

@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
 import fr.guichet.reservation.reservation.ReservationViews.Availability;
+import fr.guichet.reservation.reservation.ReservationViews.PaymentSession;
 import fr.guichet.reservation.reservation.ReservationViews.ReservationResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -48,9 +49,22 @@ class ReservationController {
         return service.get(reference, email);
     }
 
-    @Operation(summary = "Annule une réservation avant le début de la séance et rend les places")
+    @Operation(summary = "Formulaire de paiement d'une réservation en attente (secret client Stripe)")
+    @GetMapping("/reservations/{reference}/payment")
+    PaymentSession payment(@PathVariable String reference, @RequestParam @NotBlank @Size(max = 254) String email) {
+        return service.paymentSession(reference, email);
+    }
+
+    @Operation(summary = "Vérifie le paiement d'une réservation en attente et la confirme s'il a abouti")
+    @PostMapping("/reservations/{reference}/payment-confirmation")
+    ReservationResponse confirmPayment(@PathVariable String reference,
+            @Valid @RequestBody OwnerRequest request) {
+        return service.settle(reference, request.email());
+    }
+
+    @Operation(summary = "Annule une réservation avant le début de la séance, rend les places et rembourse")
     @PostMapping("/reservations/{reference}/cancellation")
-    ReservationResponse cancel(@PathVariable String reference, @Valid @RequestBody CancellationRequest request) {
+    ReservationResponse cancel(@PathVariable String reference, @Valid @RequestBody OwnerRequest request) {
         return service.cancel(reference, request.email());
     }
 

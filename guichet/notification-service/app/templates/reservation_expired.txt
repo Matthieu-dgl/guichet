@@ -1,0 +1,9 @@
+Bonjour {{ r.first_name }},
+
+Le paiement n'a pas été reçu à temps : vos places ont été libérées. Aucun montant n'a été débité.
+
+{% include "_details.txt" %}
+
+S'il reste des places, vous pouvez réserver à nouveau : {{ event_url }}
+
+— Guichet

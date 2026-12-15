@@ -27,6 +27,10 @@ public final class ReservationViews {
             String currency,
             Instant createdAt,
             Instant cancelledAt,
+            Instant expiresAt,
+            Instant paidAt,
+            boolean refunded,
+            boolean payable,
             boolean cancellable) {
 
         static ReservationResponse of(Reservation r, Instant now) {
@@ -37,7 +41,7 @@ public final class ReservationViews {
                             .map(l -> new Line(l.label(), l.unitPriceCents(), l.quantity(), l.subtotalCents()))
                             .toList(),
                     r.getSeats(), r.getTotalCents(), r.getCurrency(), r.getCreatedAt(), r.getCancelledAt(),
-                    r.isCancellable(now));
+                    r.getExpiresAt(), r.getPaidAt(), r.isRefunded(), r.isPayable(now), r.isCancellable(now));
         }
     }
 
@@ -45,6 +49,14 @@ public final class ReservationViews {
     }
 
     public record Line(String label, int unitPriceCents, int quantity, int subtotalCents) {
+    }
+
+    /**
+     * De quoi afficher le formulaire de paiement : clientSecret (Stripe) n'est fourni que tant que la
+     * réservation est payable. status est celui du paiement (PENDING, PROCESSING, SUCCEEDED...).
+     */
+    public record PaymentSession(String reference, String status, String clientSecret, int amountCents,
+            String currency, Instant expiresAt) {
     }
 
     /** Places déjà prises pour une séance ; la capacité est celle du lieu, dans le catalogue. */

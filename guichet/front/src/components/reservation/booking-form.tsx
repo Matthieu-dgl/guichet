@@ -150,7 +150,11 @@ export function BookingForm({ performanceId, tiers, currency, remaining, maxSeat
             {seats === 0 ? "Aucune place choisie" : `${seats} place${seats > 1 ? "s" : ""}`}
           </p>
           <p className="text-3xl font-semibold tabular-nums">{formatPrice(total, currency)}</p>
-          <p className="mt-1 text-xs text-white/45">Le paiement en ligne n&apos;est pas encore disponible : la réservation bloque vos places.</p>
+          <p className="mt-1 text-xs text-white/45">
+            {total > 0
+              ? "Paiement par carte à l'étape suivante : vos places sont bloquées 15 minutes."
+              : "Places gratuites : la réservation est confirmée tout de suite."}
+          </p>
         </div>
         <motion.button
           type="submit"
@@ -160,7 +164,7 @@ export function BookingForm({ performanceId, tiers, currency, remaining, maxSeat
           className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-6 py-3 text-sm font-semibold text-night-950 shadow-[0_12px_40px_-12px_rgba(196,181,253,0.8)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : <Ticket className="size-4" />}
-          {pending ? "Réservation en cours…" : "Confirmer la réservation"}
+          {pending ? "Réservation en cours…" : total > 0 ? "Continuer vers le paiement" : "Confirmer la réservation"}
         </motion.button>
       </div>
     </form>

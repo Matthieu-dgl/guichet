@@ -7,7 +7,9 @@ et les applications qui y seront déployées.
 .
 ├── Vagrantfile        3 VM Debian 13 (arm64) : master1, worker1, worker2
 ├── ansible/           installation du cluster (containerd, kubeadm, Flannel)
-└── guichet/           billetterie Guichet : services catalogue et réservation + front
+├── guichet/           billetterie Guichet : catalogue, réservation, paiement (Stripe),
+│                      notifications (Python, e-mails via Mailpit) + front
+└── terraform/         déploiement de Guichet dans le cluster
 ```
 
 ## Cluster
@@ -40,7 +42,7 @@ Voir [guichet/README.md](guichet/README.md).
 ## Déploiement des applications
 
 Après la création du cluster et du kubeconfig, Terraform peut déployer les bases PostgreSQL, les
-services catalogue et réservation, et le front :
+services catalogue, réservation, paiement et notification, Mailpit et le front :
 
 ```bash
 cd terraform

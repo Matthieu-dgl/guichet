@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import type { Reservation, ReservationRequest } from "./types";
+import type { PaymentSession, Reservation, ReservationRequest } from "./types";
 
 /**
  * Client du service réservation. Appelé uniquement côté serveur (Server Components et Server
@@ -81,6 +81,21 @@ export async function getReservation(reference: string, email: string) {
   return call<Reservation>(`/api/v1/reservations/${encodeURIComponent(reference)}?${params}`);
 }
 
+/** Formulaire de paiement ; met d'abord la réservation à jour si le paiement a abouti ou expiré. */
+export async function getPaymentSession(reference: string, email: string) {
+  await connection();
+  const params = new URLSearchParams({ email });
+  return call<PaymentSession>(`/api/v1/reservations/${encodeURIComponent(reference)}/payment?${params}`);
+}
+
+/** Au retour du formulaire Stripe : le service vérifie le paiement et confirme la réservation. */
+export function confirmReservationPayment(reference: string, email: string) {
+  return call<Reservation>(`/api/v1/reservations/${encodeURIComponent(reference)}/payment-confirmation`, {
+    method: "POST",
+    body: { email },
+  });
+}
+
 export function cancelReservation(reference: string, email: string) {
   return call<Reservation>(`/api/v1/reservations/${encodeURIComponent(reference)}/cancellation`, {
     method: "POST",
@@ -96,6 +111,12 @@ export function normalizeReference(reference: string) {
 
 export function isUuid(value: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
+/** Clé publishable Stripe, lue à l'exécution (la même image sert en test et en production). */
+export function stripePublishableKey() {
+  const key = process.env.STRIPE_PUBLISHABLE_KEY?.trim();
+  return key?.startsWith("pk_") ? key : null;
 }
 
 /** La séance a-t-elle commencé ? Lu à chaque requête, après les données (rendu dynamique). */

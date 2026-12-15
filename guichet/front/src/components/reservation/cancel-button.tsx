@@ -7,7 +7,7 @@ import { useActionState, useState } from "react";
 import { cancelBooking, type FormState } from "@/app/reservations/actions";
 
 /** Annulation en deux temps : un clic de trop ne doit pas rendre des places. */
-export function CancelButton({ reference }: { reference: string }) {
+export function CancelButton({ reference, refundable }: { reference: string; refundable: boolean }) {
   const [confirming, setConfirming] = useState(false);
   const [state, formAction, pending] = useActionState<FormState, FormData>(
     () => cancelBooking(reference),
@@ -26,7 +26,9 @@ export function CancelButton({ reference }: { reference: string }) {
             exit={{ opacity: 0, y: -6 }}
             className="flex flex-col gap-3 rounded-2xl bg-rose-500/10 p-4 ring-1 ring-rose-400/25 sm:flex-row sm:items-center sm:justify-between"
           >
-            <p className="text-sm text-rose-50">Annuler la réservation et libérer les places ?</p>
+            <p className="text-sm text-rose-50">
+              {refundable ? "Annuler, libérer les places et être remboursé ?" : "Annuler la réservation et libérer les places ?"}
+            </p>
             <div className="flex gap-2">
               <button
                 type="button"

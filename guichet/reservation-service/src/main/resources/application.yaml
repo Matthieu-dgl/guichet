@@ -29,6 +29,21 @@ guichet:
   reservation:
     # Nombre maximum de places par réservation
     max-seats: 10
+    # Durée pendant laquelle les places restent bloquées en attendant le paiement
+    payment-hold: ${RESERVATION_PAYMENT_HOLD:PT15M}
+    # Vérification des paiements en attente (payés : confirmés ; échus : expirés)
+    sweep-interval: PT30S
+  payment:
+    # Service paiement (Stripe derrière lui)
+    url: ${PAYMENT_API_URL:http://localhost:8082}
+    connect-timeout: 2s
+    read-timeout: 15s
+  notification:
+    # Service notification (e-mails) ; les messages attendent dans une file en base s'il ne répond pas
+    url: ${NOTIFICATION_API_URL:http://localhost:8083}
+    connect-timeout: 2s
+    read-timeout: 10s
+    relay-interval: PT10S
 
 management:
   endpoints:

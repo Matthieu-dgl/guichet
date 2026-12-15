@@ -1,14 +1,12 @@
 package fr.guichet.reservation.catalogue;
 
-import java.net.http.HttpClient;
 import java.util.Optional;
 import java.util.UUID;
 
+import fr.guichet.reservation.common.HttpClients;
 import fr.guichet.reservation.common.UpstreamUnavailableException;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -21,14 +19,7 @@ public class CatalogueClient {
     private final RestClient http;
 
     public CatalogueClient(CatalogueProperties properties) {
-        HttpClient client = HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build();
-        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
-        factory.setReadTimeout(properties.readTimeout());
-        this.http = RestClient.builder()
-                .baseUrl(properties.url().toString())
-                .requestFactory(factory)
-                .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
-                .build();
+        this.http = HttpClients.restClient(properties.url(), properties.connectTimeout(), properties.readTimeout());
     }
 
     /** Vide si la séance n'existe pas (ou appartient à un brouillon). */

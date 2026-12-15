@@ -352,6 +352,12 @@ resource "kubernetes_deployment_v1" "front" {
             value = "http://reservation-service:8081"
           }
 
+          # Clé publiable : publique par nature, transmise au navigateur par le formulaire de paiement
+          env {
+            name  = "STRIPE_PUBLISHABLE_KEY"
+            value = var.stripe_publishable_key
+          }
+
           resources {
             requests = {
               cpu    = "100m"
@@ -595,6 +601,16 @@ resource "kubernetes_deployment_v1" "reservation" {
           env {
             name  = "CATALOGUE_API_URL"
             value = "http://catalogue-service:8080"
+          }
+
+          env {
+            name  = "PAYMENT_API_URL"
+            value = "http://payment-service:8082"
+          }
+
+          env {
+            name  = "NOTIFICATION_API_URL"
+            value = "http://notification-service:8083"
           }
 
           resources {

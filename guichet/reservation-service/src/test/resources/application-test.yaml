@@ -1,0 +1,4 @@
+guichet:
+  scheduling:
+    # Les tests déclenchent eux-mêmes les tâches périodiques
+    enabled: false

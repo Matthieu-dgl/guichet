@@ -97,7 +97,8 @@ export type PerformanceDetails = {
   };
 };
 
-export type ReservationStatus = "CONFIRMED" | "CANCELLED";
+/** En attente de paiement (places bloquées), confirmée, annulée, ou expirée faute de paiement. */
+export type ReservationStatus = "PENDING_PAYMENT" | "CONFIRMED" | "CANCELLED" | "EXPIRED";
 
 export type Reservation = {
   reference: string;
@@ -116,7 +117,22 @@ export type Reservation = {
   currency: string;
   createdAt: string;
   cancelledAt: string | null;
+  /** Fin du blocage des places tant que le paiement n'est pas fait */
+  expiresAt: string | null;
+  paidAt: string | null;
+  refunded: boolean;
+  payable: boolean;
   cancellable: boolean;
+};
+
+/** Formulaire de paiement : clientSecret (Stripe) seulement tant que la réservation est payable. */
+export type PaymentSession = {
+  reference: string;
+  status: string;
+  clientSecret: string | null;
+  amountCents: number;
+  currency: string;
+  expiresAt: string | null;
 };
 
 export type ReservationRequest = {

@@ -1,4 +1,4 @@
-import { ArrowLeft, PartyPopper } from "lucide-react";
+import { ArrowLeft, Clock, CreditCard, PartyPopper } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,6 +9,7 @@ import { LookupForm } from "@/components/reservation/lookup-form";
 import { Ticket } from "@/components/reservation/ticket";
 import { TicketSkeleton } from "@/components/ui/skeletons";
 import { findSavedReservation } from "@/lib/reservation-cookie";
+import { formatTime } from "@/lib/format";
 import { getReservation, hasStarted, normalizeReference } from "@/lib/reservations";
 
 export const metadata: Metadata = {
@@ -67,12 +68,37 @@ async function ReservationDetail({
               <PartyPopper className="size-5" />
             </span>
             <div>
-              <p className="font-semibold text-emerald-50">C&apos;est réservé !</p>
+              <p className="font-semibold text-emerald-50">
+                {reservation.paidAt ? "Paiement reçu, c'est réservé !" : "C'est réservé !"}
+              </p>
               <p className="text-sm text-emerald-100/75">
-                Notez votre référence : avec votre e-mail, elle permet de retrouver vos places depuis n&apos;importe quel
-                appareil.
+                Une confirmation part à {reservation.customer.email}. Avec votre e-mail, la référence permet de
+                retrouver vos places depuis n&apos;importe quel appareil.
               </p>
             </div>
+          </div>
+        </Reveal>
+      )}
+      {reservation.payable && reservation.expiresAt && (
+        <Reveal y={16}>
+          <div className="flex flex-col gap-4 rounded-[24px] bg-amber-400/10 p-5 ring-1 ring-amber-300/30 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-amber-400/20 text-amber-100">
+                <Clock className="size-5" />
+              </span>
+              <div>
+                <p className="font-semibold text-amber-50">Paiement en attente</p>
+                <p className="text-sm text-amber-100/75">
+                  Vos places sont bloquées jusqu&apos;à {formatTime(reservation.expiresAt)}, puis libérées sans paiement.
+                </p>
+              </div>
+            </div>
+            <Link
+              href={`/reservations/${reservation.reference}/paiement`}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-night-950"
+            >
+              <CreditCard className="size-4" /> Payer
+            </Link>
           </div>
         </Reveal>
       )}
@@ -80,7 +106,11 @@ async function ReservationDetail({
         <Ticket
           reservation={reservation}
           past={past}
-          actions={reservation.cancellable ? <CancelButton reference={reservation.reference} /> : undefined}
+          actions={
+            reservation.cancellable ? (
+              <CancelButton reference={reservation.reference} refundable={reservation.paidAt !== null} />
+            ) : undefined
+          }
         />
       </Reveal>
     </div>

@@ -8,16 +8,20 @@ import type { Reservation } from "@/lib/types";
 export function StatusBadge({ reservation, past }: { reservation: Reservation; past: boolean }) {
   const [label, style] =
     reservation.status === "CANCELLED"
-      ? ["Annulée", "bg-rose-500/15 text-rose-200 ring-rose-400/30"]
-      : past
-        ? ["Passée", "bg-white/8 text-white/60 ring-white/15"]
-        : ["Confirmée", "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"];
+      ? [reservation.refunded ? "Annulée · remboursée" : "Annulée", "bg-rose-500/15 text-rose-200 ring-rose-400/30"]
+      : reservation.status === "EXPIRED"
+        ? ["Expirée", "bg-white/8 text-white/60 ring-white/15"]
+        : past
+          ? ["Passée", "bg-white/8 text-white/60 ring-white/15"]
+          : reservation.status === "PENDING_PAYMENT"
+            ? ["En attente de paiement", "bg-amber-400/15 text-amber-100 ring-amber-300/30"]
+            : ["Confirmée", "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"];
   return <span className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${style}`}>{label}</span>;
 }
 
 /** Une réservation présentée comme un billet : la séance en haut, le détail et la référence en bas. */
 export function Ticket({ reservation, past, actions }: { reservation: Reservation; past: boolean; actions?: ReactNode }) {
-  const cancelled = reservation.status === "CANCELLED";
+  const cancelled = reservation.status === "CANCELLED" || reservation.status === "EXPIRED";
   return (
     <article className={`glass-strong relative overflow-hidden rounded-[32px] ${cancelled ? "opacity-80" : ""}`}>
       <div className="pointer-events-none absolute -right-24 -top-24 size-64 rounded-full bg-fuchsia-500/20 blur-3xl" aria-hidden />
@@ -82,10 +86,18 @@ export function Ticket({ reservation, past, actions }: { reservation: Reservatio
           </div>
           {actions}
         </div>
-        {cancelled && reservation.cancelledAt && (
+        {reservation.status === "CANCELLED" && reservation.cancelledAt && (
           <p className="mt-4 text-sm text-white/50">
             Annulée le {formatLongDate(reservation.cancelledAt)}.
+            {reservation.refunded &&
+              ` ${formatPrice(reservation.totalCents, reservation.currency)} remboursés sur le moyen de paiement utilisé.`}
           </p>
+        )}
+        {reservation.status === "EXPIRED" && (
+          <p className="mt-4 text-sm text-white/50">Non payée à temps : les places ont été libérées, rien n&apos;a été débité.</p>
+        )}
+        {reservation.paidAt && reservation.status === "CONFIRMED" && (
+          <p className="mt-4 text-sm text-white/50">Payée le {formatLongDate(reservation.paidAt)}.</p>
         )}
       </div>
     </article>

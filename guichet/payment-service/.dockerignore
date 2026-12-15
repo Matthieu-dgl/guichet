@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+.vscode/
+Dockerfile
+compose.yaml
+# Clés Stripe locales : jamais dans l'image
+.env*

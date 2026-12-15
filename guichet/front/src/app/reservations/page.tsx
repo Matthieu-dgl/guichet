@@ -44,8 +44,10 @@ async function ReservationList() {
     .map((reservation) => ({ reservation, past: hasStarted(reservation.startsAt) }));
 
   // À venir d'abord (la plus proche en tête), puis les passées et annulées (la plus récente en tête)
-  const active = reservations.filter((r) => !r.past && r.reservation.status === "CONFIRMED");
-  const others = reservations.filter((r) => r.past || r.reservation.status !== "CONFIRMED");
+  const isActive = (r: (typeof reservations)[number]) =>
+    !r.past && (r.reservation.status === "CONFIRMED" || r.reservation.status === "PENDING_PAYMENT");
+  const active = reservations.filter(isActive);
+  const others = reservations.filter((r) => !isActive(r));
   active.sort((a, b) => a.reservation.startsAt.localeCompare(b.reservation.startsAt));
   others.sort((a, b) => b.reservation.startsAt.localeCompare(a.reservation.startsAt));
 
@@ -79,7 +81,7 @@ async function ReservationList() {
 }
 
 function ReservationRow({ reservation, past }: { reservation: Reservation; past: boolean }) {
-  const muted = past || reservation.status === "CANCELLED";
+  const muted = past || reservation.status === "CANCELLED" || reservation.status === "EXPIRED";
   return (
     <Link
       href={`/reservations/${reservation.reference}`}

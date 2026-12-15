@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Réservation annulée{% endblock %}
+{% block heading %}Réservation annulée{% endblock %}
+{% block intro %}
+<p style="margin:0;">Votre réservation a bien été annulée et les places ont été remises en vente.</p>
+{% endblock %}
+{% block outro %}
+{% if r.refunded %}
+<p style="margin:0;"><strong>Remboursement :</strong> {{ r.total_cents | price(r.currency) }} sont reversés sur le moyen de paiement utilisé. Selon votre banque, ils apparaissent sous 5 à 10 jours.</p>
+{% else %}
+<p style="margin:0;">Aucun paiement n'avait été encaissé : vous n'avez rien à faire.</p>
+{% endif %}
+{% endblock %}
+{% block action %}
+<a href="{{ event_url }}" style="display:inline-block;background:#1a1c2e;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 22px;border-radius:999px;">Voir les autres dates</a>
+{% endblock %}

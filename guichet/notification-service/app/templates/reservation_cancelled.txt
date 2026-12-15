@@ -1,0 +1,12 @@
+Bonjour {{ r.first_name }},
+
+Votre réservation a bien été annulée et les places ont été remises en vente.
+
+{% include "_details.txt" %}
+
+{% if r.refunded %}Remboursement : {{ r.total_cents | price(r.currency) }} sont reversés sur le moyen de paiement utilisé (5 à 10 jours selon votre banque).{% else %}Aucun paiement n'avait été encaissé : vous n'avez rien à faire.{% endif %}
+
+
+Autres dates : {{ event_url }}
+
+— Guichet

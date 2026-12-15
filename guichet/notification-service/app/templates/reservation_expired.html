@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Réservation expirée{% endblock %}
+{% block heading %}Réservation expirée{% endblock %}
+{% block intro %}
+<p style="margin:0;">Le paiement n'a pas été reçu à temps : vos places ont été libérées.</p>
+{% endblock %}
+{% block outro %}
+<p style="margin:0;">Aucun montant n'a été débité. S'il reste des places, vous pouvez réserver à nouveau.</p>
+{% endblock %}
+{% block action %}
+<a href="{{ event_url }}" style="display:inline-block;background:#1a1c2e;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 22px;border-radius:999px;">Réserver à nouveau</a>
+{% endblock %}

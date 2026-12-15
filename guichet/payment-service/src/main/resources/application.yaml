@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: payment-service
+  # Clé Stripe en local : fichier .env.local (ignoré par git et par Docker), ex. STRIPE_SECRET_KEY=sk_test_...
+  config:
+    import: optional:file:.env.local[.properties]
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+  docker:
+    compose:
+      lifecycle-management: start-only
+
+server:
+  port: 8082
+  shutdown: graceful
+
+guichet:
+  stripe:
+    # Clé secrète (sk_test_... en test). Vide : le service démarre mais refuse les paiements (503).
+    secret-key: ${STRIPE_SECRET_KEY:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

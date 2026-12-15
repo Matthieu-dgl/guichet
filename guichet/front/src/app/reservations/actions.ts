@@ -80,7 +80,12 @@ export async function bookSeats(performanceId: string, _previous: BookingState, 
   }
 
   await rememberReservation({ reference: result.data.reference, email: result.data.customer.email });
-  redirect(`/reservations/${result.data.reference}?confirmee=1`);
+  // Payante : direction le paiement (places bloquées en attendant). Gratuite : déjà confirmée.
+  redirect(
+    result.data.status === "PENDING_PAYMENT"
+      ? `/reservations/${result.data.reference}/paiement`
+      : `/reservations/${result.data.reference}?confirmee=1`,
+  );
 }
 
 /** Retrouve une réservation faite ailleurs (autre navigateur, cookie effacé...). */

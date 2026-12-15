@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Guichet{% endblock %}</title>
+</head>
+<body style="margin:0;padding:0;background:#eef0f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1a1c2e;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef0f7;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 12px 40px -18px rgba(16,19,46,0.35);">
+          <tr>
+            <td style="background:linear-gradient(120deg,#6d28d9,#c026d3 55%,#fb7185);background-color:#7c3aed;padding:28px 32px;color:#ffffff;">
+              <p style="margin:0;font-size:13px;letter-spacing:0.18em;text-transform:uppercase;opacity:0.85;">Guichet</p>
+              <h1 style="margin:10px 0 0;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:30px;line-height:1.15;">{% block heading %}{% endblock %}</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 32px 8px;font-size:15px;line-height:1.6;">
+              <p style="margin:0 0 16px;">Bonjour {{ r.first_name }},</p>
+              {% block intro %}{% endblock %}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f5fb;border-radius:14px;">
+                <tr>
+                  <td style="padding:18px 20px;">
+                    <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:22px;">{{ r.event_title }}</p>
+                    <p style="margin:6px 0 0;font-size:14px;color:#4b4e6b;">{{ r.starts_at | date }}</p>
+                    <p style="margin:2px 0 0;font-size:14px;color:#4b4e6b;">{{ r.venue_name }} — {{ r.venue_address }}</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:0 20px 18px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px dashed #c9c6dc;font-size:14px;">
+                      {% for line in r.lines %}
+                      <tr>
+                        <td style="padding:10px 0 0;color:#4b4e6b;">{{ line.quantity }} × {{ line.label }} ({{ line.unit_price_cents | price(r.currency) }})</td>
+                        <td align="right" style="padding:10px 0 0;">{{ line.subtotal_cents | price(r.currency) }}</td>
+                      </tr>
+                      {% endfor %}
+                      <tr>
+                        <td style="padding:12px 0 0;font-weight:bold;">Total · {{ r.seats }} place{{ "s" if r.seats > 1 }}</td>
+                        <td align="right" style="padding:12px 0 0;font-weight:bold;font-size:17px;">{{ r.total_cents | price(r.currency) }}</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 32px 8px;">
+              <p style="margin:0;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#7a7d99;">Référence</p>
+              <p style="margin:4px 0 0;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:26px;letter-spacing:0.12em;font-weight:bold;color:#6d28d9;">{{ r.reference }}</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 32px 8px;font-size:15px;line-height:1.6;">
+              {% block outro %}{% endblock %}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 32px 32px;">
+              {% block action %}{% endblock %}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 32px;background:#f6f5fb;font-size:12px;color:#7a7d99;">
+              Guichet — billetterie de concerts, théâtre et spectacles. Cet e-mail est envoyé automatiquement : merci de ne pas y répondre.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
