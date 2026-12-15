@@ -14,6 +14,7 @@ import fr.guichet.catalogue.common.Slugs;
 import fr.guichet.catalogue.event.CatalogueViews.CategoryResponse;
 import fr.guichet.catalogue.event.CatalogueViews.EventDetails;
 import fr.guichet.catalogue.event.CatalogueViews.EventSummary;
+import fr.guichet.catalogue.event.CatalogueViews.PerformanceDetails;
 import fr.guichet.catalogue.event.CatalogueViews.PerformanceResponse;
 import fr.guichet.catalogue.venue.Venue;
 import fr.guichet.catalogue.venue.VenueService;
@@ -51,6 +52,14 @@ public class EventService {
                 .filter(e -> e.getStatus() != EventStatus.DRAFT)
                 .orElseThrow(() -> new NotFoundException("Événement introuvable : " + slug));
         return EventMapper.toDetails(event, clock.instant());
+    }
+
+    /** Une séance, passée ou à venir ; celles des brouillons restent invisibles. */
+    public PerformanceDetails getPublicPerformance(UUID id) {
+        return performances.findById(id)
+                .filter(p -> p.getEvent().getStatus() != EventStatus.DRAFT)
+                .map(EventMapper::toPerformanceDetails)
+                .orElseThrow(() -> new NotFoundException("Séance introuvable : " + id));
     }
 
     public List<CategoryResponse> categories() {

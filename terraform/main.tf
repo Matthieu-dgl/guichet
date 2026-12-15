@@ -347,6 +347,11 @@ resource "kubernetes_deployment_v1" "front" {
             value = "http://catalogue-service:8080"
           }
 
+          env {
+            name  = "RESERVATION_API_URL"
+            value = "http://reservation-service:8081"
+          }
+
           resources {
             requests = {
               cpu    = "100m"
@@ -356,6 +361,276 @@ resource "kubernetes_deployment_v1" "front" {
               cpu    = "500m"
               memory = "512Mi"
             }
+          }
+        }
+      }
+    }
+  }
+}
+
+# --- Réservations : base dédiée et service (le front l'appelle côté serveur) ---
+
+resource "kubernetes_secret_v1" "reservation_database" {
+  metadata {
+    name      = "reservation-database"
+    namespace = kubernetes_namespace_v1.guichet.metadata[0].name
+  }
+
+  type = "Opaque"
+
+  data = {
+    username = var.reservation_database_username
+    password = var.reservation_database_password
+  }
+}
+
+resource "kubernetes_service_v1" "reservation_database" {
+  metadata {
+    name      = "reservation-db"
+    namespace = kubernetes_namespace_v1.guichet.metadata[0].name
+    labels = {
+      app = "reservation-db"
+    }
+  }
+
+  spec {
+    cluster_ip = "None"
+
+    selector = {
+      app = "reservation-db"
+    }
+
+    port {
+      name        = "postgres"
+      port        = 5432
+      target_port = 5432
+    }
+  }
+}
+
+resource "kubernetes_stateful_set_v1" "reservation_database" {
+  metadata {
+    name      = "reservation-db"
+    namespace = kubernetes_namespace_v1.guichet.metadata[0].name
+  }
+
+  spec {
+    replicas     = 1
+    service_name = kubernetes_service_v1.reservation_database.metadata[0].name
+
+    selector {
+      match_labels = {
+        app = "reservation-db"
+      }
+    }
+
+    template {
+      metadata {
+        labels = {
+          app = "reservation-db"
+        }
+      }
+
+      spec {
+        node_selector = {
+          "kubernetes.io/hostname" = var.database_node
+        }
+
+        container {
+          name              = "postgres"
+          image             = var.database_image
+          image_pull_policy = "IfNotPresent"
+
+          port {
+            name           = "postgres"
+            container_port = 5432
+          }
+
+          env {
+            name  = "POSTGRES_DB"
+            value = var.reservation_database_name
+          }
+
+          env {
+            name = "POSTGRES_USER"
+            value_from {
+              secret_key_ref {
+                name = kubernetes_secret_v1.reservation_database.metadata[0].name
+                key  = "username"
+              }
+            }
+          }
+
+          env {
+            name = "POSTGRES_PASSWORD"
+            value_from {
+              secret_key_ref {
+                name = kubernetes_secret_v1.reservation_database.metadata[0].name
+                key  = "password"
+              }
+            }
+          }
+
+          resources {
+            requests = {
+              cpu    = "100m"
+              memory = "128Mi"
+            }
+            limits = {
+              cpu    = "500m"
+              memory = "512Mi"
+            }
+          }
+
+          readiness_probe {
+            exec {
+              command = ["/bin/sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            }
+            initial_delay_seconds = 5
+            period_seconds        = 10
+          }
+
+          volume_mount {
+            name       = "postgres-data"
+            mount_path = "/var/lib/postgresql"
+          }
+        }
+
+        volume {
+          name = "postgres-data"
+          host_path {
+            path = var.reservation_database_host_path
+            type = "DirectoryOrCreate"
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "kubernetes_service_v1" "reservation" {
+  metadata {
+    name      = "reservation-service"
+    namespace = kubernetes_namespace_v1.guichet.metadata[0].name
+    labels = {
+      app = "reservation"
+    }
+  }
+
+  spec {
+    selector = {
+      app = "reservation"
+    }
+
+    port {
+      name        = "http"
+      port        = 8081
+      target_port = 8081
+    }
+  }
+}
+
+resource "kubernetes_deployment_v1" "reservation" {
+  metadata {
+    name      = "reservation"
+    namespace = kubernetes_namespace_v1.guichet.metadata[0].name
+    labels = {
+      app = "reservation"
+    }
+  }
+
+  spec {
+    # Une seule instance suffit, mais plusieurs seraient sûres : la prise de places est atomique en base
+    replicas = 1
+
+    selector {
+      match_labels = {
+        app = "reservation"
+      }
+    }
+
+    template {
+      metadata {
+        labels = {
+          app = "reservation"
+        }
+      }
+
+      spec {
+        container {
+          name              = "reservation"
+          image             = var.reservation_image
+          image_pull_policy = "IfNotPresent"
+
+          port {
+            name           = "http"
+            container_port = 8081
+          }
+
+          env {
+            name  = "SPRING_DATASOURCE_URL"
+            value = "jdbc:postgresql://reservation-db:5432/${var.reservation_database_name}"
+          }
+
+          env {
+            name = "SPRING_DATASOURCE_USERNAME"
+            value_from {
+              secret_key_ref {
+                name = kubernetes_secret_v1.reservation_database.metadata[0].name
+                key  = "username"
+              }
+            }
+          }
+
+          env {
+            name = "SPRING_DATASOURCE_PASSWORD"
+            value_from {
+              secret_key_ref {
+                name = kubernetes_secret_v1.reservation_database.metadata[0].name
+                key  = "password"
+              }
+            }
+          }
+
+          env {
+            name  = "CATALOGUE_API_URL"
+            value = "http://catalogue-service:8080"
+          }
+
+          resources {
+            requests = {
+              cpu    = "250m"
+              memory = "512Mi"
+            }
+            limits = {
+              cpu    = "1"
+              memory = "1Gi"
+            }
+          }
+
+          startup_probe {
+            http_get {
+              path = "/actuator/health/liveness"
+              port = 8081
+            }
+            period_seconds    = 10
+            failure_threshold = 30
+          }
+
+          readiness_probe {
+            http_get {
+              path = "/actuator/health/readiness"
+              port = 8081
+            }
+            period_seconds = 5
+          }
+
+          liveness_probe {
+            http_get {
+              path = "/actuator/health/liveness"
+              port = 8081
+            }
+            period_seconds = 10
           }
         }
       }

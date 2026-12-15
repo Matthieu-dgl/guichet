@@ -54,3 +54,8 @@ export function formatDuration(minutes: number) {
   const m = minutes % 60;
   return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, "0")}`;
 }
+
+/** "jeudi 24 décembre" -> "Jeudi 24 décembre" (la classe CSS capitalize toucherait chaque mot) */
+export function capitalizeFirst(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

@@ -62,6 +62,31 @@ public final class CatalogueViews {
             Integer minPriceCents) {
     }
 
+    /**
+     * Une séance seule, avec l'événement auquel elle appartient : lue par le service réservation
+     * (tarifs, capacité, statut) et par la page de réservation du front.
+     */
+    public record PerformanceDetails(
+            UUID id,
+            Instant startsAt,
+            PerformanceStatus status,
+            VenueResponse venue,
+            List<PriceTier> priceTiers,
+            Integer minPriceCents,
+            String currency,
+            EventBrief event) {
+    }
+
+    public record EventBrief(
+            UUID id,
+            String slug,
+            String title,
+            String subtitle,
+            EventCategory category,
+            String categoryLabel,
+            EventStatus status) {
+    }
+
     public record CategoryResponse(EventCategory code, String label, long upcomingEvents) {
     }
 }

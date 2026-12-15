@@ -7,7 +7,7 @@ export function SiteFooter() {
         <p className="flex items-center gap-2">
           <Ticket className="size-4" /> Guichet — billetterie de concerts, théâtre et spectacles
         </p>
-        <p>Service catalogue · données de démonstration</p>
+        <p>Services catalogue et réservation · données de démonstration</p>
       </div>
     </footer>
   );

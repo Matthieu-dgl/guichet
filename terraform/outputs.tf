@@ -7,3 +7,8 @@ output "catalogue_service" {
   description = "Adresse interne Kubernetes du catalogue."
   value       = "http://${kubernetes_service_v1.catalogue.metadata[0].name}.${var.namespace}.svc.cluster.local:8080"
 }
+
+output "reservation_service" {
+  description = "Adresse interne Kubernetes du service réservation."
+  value       = "http://${kubernetes_service_v1.reservation.metadata[0].name}.${var.namespace}.svc.cluster.local:8081"
+}

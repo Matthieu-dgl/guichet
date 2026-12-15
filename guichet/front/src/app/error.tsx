@@ -18,7 +18,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
       >
         <p className="font-display text-4xl">Le rideau est tombé un instant</p>
         <p className="mt-4 text-white/60">
-          Le catalogue ne répond pas pour le moment. Réessayez dans quelques secondes.
+          Un service de la billetterie ne répond pas pour le moment. Réessayez dans quelques secondes.
         </p>
         <motion.button
           type="button"

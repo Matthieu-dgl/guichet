@@ -28,5 +28,6 @@ COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 USER node
 EXPOSE 3000
-# CATALOGUE_API_URL est fourni au démarrage (ex. http://catalogue-service:8080)
+# CATALOGUE_API_URL et RESERVATION_API_URL sont fournis au démarrage
+# (ex. http://catalogue-service:8080 et http://reservation-service:8081)
 CMD ["node", "server.js"]

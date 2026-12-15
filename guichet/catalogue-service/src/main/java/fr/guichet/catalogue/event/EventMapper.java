@@ -6,9 +6,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.OptionalInt;
 
+import fr.guichet.catalogue.event.CatalogueViews.EventBrief;
 import fr.guichet.catalogue.event.CatalogueViews.EventDetails;
 import fr.guichet.catalogue.event.CatalogueViews.EventSummary;
 import fr.guichet.catalogue.event.CatalogueViews.NextPerformance;
+import fr.guichet.catalogue.event.CatalogueViews.PerformanceDetails;
 import fr.guichet.catalogue.event.CatalogueViews.PerformanceResponse;
 import fr.guichet.catalogue.venue.VenueResponse;
 
@@ -56,6 +58,15 @@ final class EventMapper {
         return new PerformanceResponse(performance.getId(), performance.getStartsAt(), performance.getStatus(),
                 VenueResponse.from(performance.getVenue()), List.copyOf(performance.getPriceTiers()),
                 min.isPresent() ? min.getAsInt() : null);
+    }
+
+    static PerformanceDetails toPerformanceDetails(Performance performance) {
+        PerformanceResponse response = toResponse(performance);
+        Event event = performance.getEvent();
+        EventBrief brief = new EventBrief(event.getId(), event.getSlug(), event.getTitle(), event.getSubtitle(),
+                event.getCategory(), event.getCategory().label(), event.getStatus());
+        return new PerformanceDetails(response.id(), response.startsAt(), response.status(), response.venue(),
+                response.priceTiers(), response.minPriceCents(), CatalogueViews.CURRENCY, brief);
     }
 
     private static Integer minPrice(List<Performance> performances) {

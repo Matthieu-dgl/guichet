@@ -62,3 +62,35 @@ export function EventDetailSkeleton() {
     </div>
   );
 }
+
+export function BookingSkeleton() {
+  return (
+    <div className="grid gap-8 pt-16 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]" aria-hidden>
+      <div className="glass rounded-[32px] p-3">
+        <div className="skeleton aspect-[4/3] rounded-[26px]" />
+        <div className="space-y-3 px-3 pb-3 pt-5">
+          <div className="skeleton h-4 w-24 rounded-full" />
+          <div className="skeleton h-4 w-3/4 rounded-full" />
+          <div className="skeleton h-4 w-2/3 rounded-full" />
+        </div>
+      </div>
+      <div className="space-y-6">
+        <div className="skeleton h-14 w-56 rounded-2xl" />
+        <div className="glass skeleton h-64 rounded-[28px]" />
+        <div className="glass skeleton h-52 rounded-[28px]" />
+      </div>
+    </div>
+  );
+}
+
+export function TicketSkeleton() {
+  return (
+    <div className="glass space-y-5 rounded-[32px] p-8" aria-hidden>
+      <div className="skeleton h-4 w-32 rounded-full" />
+      <div className="skeleton h-12 w-2/3 rounded-2xl" />
+      <div className="skeleton h-4 w-1/2 rounded-full" />
+      <div className="skeleton h-4 w-2/5 rounded-full" />
+      <div className="skeleton h-24 w-full rounded-2xl" />
+    </div>
+  );
+}

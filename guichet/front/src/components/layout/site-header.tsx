@@ -60,12 +60,20 @@ export function SiteHeader() {
           ))}
         </ul>
 
-        <Link
-          href="/#programmation"
-          className="glass rounded-full px-4 py-2 text-sm font-medium text-white transition-transform hover:scale-[1.03]"
-        >
-          Programmation
-        </Link>
+        <div className="flex items-center gap-1">
+          <Link
+            href="/#programmation"
+            className="hidden rounded-full px-4 py-2 text-sm text-white/70 transition-colors hover:bg-white/8 hover:text-white sm:block"
+          >
+            Programmation
+          </Link>
+          <Link
+            href="/reservations"
+            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-white transition-transform hover:scale-[1.03]"
+          >
+            <Ticket className="size-4" /> Mes réservations
+          </Link>
+        </div>
       </motion.nav>
     </motion.header>
   );

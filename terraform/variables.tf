@@ -13,13 +13,19 @@ variable "namespace" {
 variable "catalogue_image" {
   description = "Image arm64 du service catalogue, publiée dans un registre accessible au cluster."
   type        = string
-  default     = "ghcr.io/matthieu-dgl/guichet-catalogue:0.1.0"
+  default     = "ghcr.io/matthieu-dgl/guichet-catalogue:0.2.0"
 }
 
 variable "front_image" {
   description = "Image arm64 du front, publiée dans un registre accessible au cluster."
   type        = string
-  default     = "ghcr.io/matthieu-dgl/guichet-front:0.1.0"
+  default     = "ghcr.io/matthieu-dgl/guichet-front:0.2.0"
+}
+
+variable "reservation_image" {
+  description = "Image arm64 du service réservation, publiée dans un registre accessible au cluster."
+  type        = string
+  default     = "ghcr.io/matthieu-dgl/guichet-reservation:0.1.0"
 }
 
 variable "database_image" {
@@ -56,6 +62,30 @@ variable "database_host_path" {
   description = "Chemin persistant PostgreSQL sur database_node."
   type        = string
   default     = "/var/lib/guichet/postgres"
+}
+
+variable "reservation_database_name" {
+  description = "Nom de la base réservation."
+  type        = string
+  default     = "reservation"
+}
+
+variable "reservation_database_username" {
+  description = "Utilisateur de la base réservation."
+  type        = string
+  default     = "reservation"
+}
+
+variable "reservation_database_password" {
+  description = "Mot de passe de la base réservation."
+  type        = string
+  sensitive   = true
+}
+
+variable "reservation_database_host_path" {
+  description = "Chemin persistant PostgreSQL de la base réservation sur database_node."
+  type        = string
+  default     = "/var/lib/guichet/reservation-postgres"
 }
 
 variable "front_node_port" {

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import type { Category, CategoryCount, EventDetails, EventSummary, Page } from "./types";
+import type { Category, CategoryCount, EventDetails, EventSummary, Page, PerformanceDetails } from "./types";
 
 /**
  * Client du service catalogue. Appelé uniquement côté serveur : l'URL interne
@@ -51,6 +51,11 @@ export async function getEvents(filters: EventFilters = {}): Promise<Page<EventS
 
 export function getEvent(slug: string): Promise<EventDetails | null> {
   return request<EventDetails>(`/api/v1/events/${encodeURIComponent(slug)}`);
+}
+
+/** Une séance, même passée ; null si elle n'existe pas. */
+export function getPerformance(id: string): Promise<PerformanceDetails | null> {
+  return request<PerformanceDetails>(`/api/v1/performances/${encodeURIComponent(id)}`);
 }
 
 export async function getCategories(): Promise<CategoryCount[]> {

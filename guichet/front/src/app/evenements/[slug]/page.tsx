@@ -12,6 +12,7 @@ import { EventDetailSkeleton } from "@/components/ui/skeletons";
 import { getEvent } from "@/lib/catalogue";
 import { CATEGORY_THEMES } from "@/lib/categories";
 import { dateParts, formatDuration, formatPrice, formatTime } from "@/lib/format";
+import { getReservedSeats } from "@/lib/reservations";
 import type { EventDetails } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/evenements/[slug]">): Promise<Metadata> {
@@ -45,6 +46,8 @@ async function EventDetail({ params }: { params: PageProps<"/evenements/[slug]">
   if (!event) {
     notFound();
   }
+  // Sans réponse du service réservation, la fiche s'affiche quand même, sans les places restantes
+  const reserved = await getReservedSeats(event.performances.map((p) => p.id));
 
   const { Icon, label } = CATEGORY_THEMES[event.category];
   const facts = [
@@ -109,16 +112,20 @@ async function EventDetail({ params }: { params: PageProps<"/evenements/[slug]">
           <Reveal delay={0.15}>
             <h2 className="mb-5 font-display text-4xl tracking-tight">Dates &amp; tarifs</h2>
           </Reveal>
-          <PerformanceList items={toPerformanceItems(event)} />
+          <PerformanceList items={toPerformanceItems(event, reserved)} />
         </section>
       </div>
     </div>
   );
 }
 
-function toPerformanceItems(event: EventDetails): PerformanceItem[] {
+function toPerformanceItems(event: EventDetails, reserved: Map<string, number> | null): PerformanceItem[] {
   return event.performances.map((performance) => {
     const { day, month, weekday } = dateParts(performance.startsAt);
+    const remaining = reserved
+      ? Math.max(0, performance.venue.capacity - (reserved.get(performance.id) ?? 0))
+      : null;
+    const soldOut = performance.status === "SOLD_OUT" || remaining === 0;
     return {
       id: performance.id,
       day,
@@ -128,7 +135,12 @@ function toPerformanceItems(event: EventDetails): PerformanceItem[] {
       venueName: performance.venue.name,
       city: performance.venue.city,
       address: `${performance.venue.address}, ${performance.venue.postalCode} ${performance.venue.city}`,
-      status: performance.status,
+      status: soldOut && performance.status !== "CANCELLED" ? "SOLD_OUT" : performance.status,
+      bookable: event.status === "PUBLISHED" && performance.status === "SCHEDULED" && !soldOut,
+      // Affiché quand il reste peu de places (moins de 10 % de la salle, ou moins de 50)
+      remaining: remaining !== null && remaining > 0 && (remaining < 50 || remaining < performance.venue.capacity / 10)
+        ? remaining
+        : null,
       priceFrom:
         performance.minPriceCents === null ? null : formatPrice(performance.minPriceCents, event.currency),
       tiers: performance.priceTiers.map((tier) => ({

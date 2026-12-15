@@ -2,7 +2,10 @@
 
 import { ChevronDown, MapPin, Ticket } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useState } from "react";
+
+import { MAX_SEATS } from "@/lib/booking-rules";
 
 export type PerformanceItem = {
   id: string;
@@ -14,6 +17,9 @@ export type PerformanceItem = {
   city: string;
   address: string;
   status: "SCHEDULED" | "SOLD_OUT" | "CANCELLED";
+  bookable: boolean;
+  /** Places restantes, seulement quand il en reste peu */
+  remaining: number | null;
   priceFrom: string | null;
   tiers: { label: string; price: string }[];
 };
@@ -72,7 +78,14 @@ export function PerformanceList({ items }: { items: PerformanceItem[] }) {
                   {STATUS_LABELS[item.status as keyof typeof STATUS_LABELS]}
                 </span>
               ) : (
-                item.priceFrom && <span className="hidden text-sm font-semibold sm:block">Dès {item.priceFrom}</span>
+                <span className="flex items-center gap-2">
+                  {item.remaining !== null && (
+                    <span className="rounded-full bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-100 ring-1 ring-amber-300/30">
+                      Plus que {item.remaining}
+                    </span>
+                  )}
+                  {item.priceFrom && <span className="hidden text-sm font-semibold sm:block">Dès {item.priceFrom}</span>}
+                </span>
               )}
               <motion.span animate={{ rotate: open ? 180 : 0 }} className="text-white/50">
                 <ChevronDown className="size-5" />
@@ -105,16 +118,26 @@ export function PerformanceList({ items }: { items: PerformanceItem[] }) {
                     </ul>
                     <div className="mt-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
                       <p className="text-xs text-white/45">
-                        La réservation sera ouverte avec le service billetterie.
+                        {item.bookable
+                          ? item.remaining !== null
+                            ? `Plus que ${item.remaining} place${item.remaining > 1 ? "s" : ""} pour cette séance.`
+                            : `Jusqu'à ${MAX_SEATS} places par réservation.`
+                          : "Cette séance ne peut plus être réservée."}
                       </p>
-                      <button
-                        type="button"
-                        disabled
-                        title="Bientôt disponible"
-                        className="flex cursor-not-allowed items-center gap-2 rounded-full bg-white/85 px-5 py-2.5 text-sm font-semibold text-night-950 opacity-60"
-                      >
-                        <Ticket className="size-4" /> Réserver
-                      </button>
+                      {item.bookable ? (
+                        <motion.span whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
+                          <Link
+                            href={`/reserver/${item.id}`}
+                            className="flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-night-950 shadow-[0_12px_40px_-12px_rgba(196,181,253,0.8)]"
+                          >
+                            <Ticket className="size-4" /> Réserver
+                          </Link>
+                        </motion.span>
+                      ) : (
+                        <span className="flex cursor-not-allowed items-center gap-2 rounded-full bg-white/85 px-5 py-2.5 text-sm font-semibold text-night-950 opacity-50">
+                          <Ticket className="size-4" /> Réserver
+                        </span>
+                      )}
                     </div>
                   </div>
                 </motion.div>

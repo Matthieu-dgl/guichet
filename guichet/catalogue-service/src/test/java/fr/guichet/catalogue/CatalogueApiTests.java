@@ -105,6 +105,27 @@ class CatalogueApiTests {
     }
 
     @Test
+    void returnsASinglePerformanceWithItsEventAndVenueCapacity() throws Exception {
+        String details = mvc.get().uri("/api/v1/events/cyrano-de-bergerac").exchange().getResponse()
+                .getContentAsString();
+        String performanceId = JsonPath.read(details, "$.performances[0].id");
+
+        var json = assertThat(mvc.get().uri("/api/v1/performances/{id}", performanceId)).hasStatusOk().bodyJson();
+        json.extractingPath("$.event.slug").asString().isEqualTo("cyrano-de-bergerac");
+        json.extractingPath("$.event.status").asString().isEqualTo("PUBLISHED");
+        json.extractingPath("$.venue.capacity").asNumber().isEqualTo(862);
+        json.extractingPath("$.priceTiers[*].label").asArray()
+                .containsExactly("Orchestre", "Corbeille", "Poulailler");
+        json.extractingPath("$.currency").asString().isEqualTo("EUR");
+    }
+
+    @Test
+    void hidesPerformancesOfDraftsAndUnknownIds() {
+        assertThat(mvc.get().uri("/api/v1/performances/{id}", java.util.UUID.randomUUID()))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void countsUpcomingEventsPerCategory() {
         var json = assertThat(mvc.get().uri("/api/v1/categories")).hasStatusOk().bodyJson();
         json.extractingPath("$[*].code").asArray()

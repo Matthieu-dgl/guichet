@@ -76,3 +76,51 @@ export type CategoryCount = {
   label: string;
   upcomingEvents: number;
 };
+
+/** Une séance seule et son événement (GET /api/v1/performances/{id} du catalogue). */
+export type PerformanceDetails = {
+  id: string;
+  startsAt: string;
+  status: PerformanceStatus;
+  venue: Venue;
+  priceTiers: PriceTier[];
+  minPriceCents: number | null;
+  currency: string;
+  event: {
+    id: string;
+    slug: string;
+    title: string;
+    subtitle: string | null;
+    category: Category;
+    categoryLabel: string;
+    status: EventDetails["status"];
+  };
+};
+
+export type ReservationStatus = "CONFIRMED" | "CANCELLED";
+
+export type Reservation = {
+  reference: string;
+  status: ReservationStatus;
+  performanceId: string;
+  eventSlug: string;
+  eventTitle: string;
+  venueName: string;
+  venueAddress: string;
+  venueCity: string;
+  startsAt: string;
+  customer: { firstName: string; lastName: string; email: string };
+  lines: { label: string; unitPriceCents: number; quantity: number; subtotalCents: number }[];
+  seats: number;
+  totalCents: number;
+  currency: string;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancellable: boolean;
+};
+
+export type ReservationRequest = {
+  performanceId: string;
+  customer: { firstName: string; lastName: string; email: string };
+  items: { tier: string; quantity: number }[];
+};
