@@ -99,3 +99,9 @@ Configuration à l'exécution :
 |-------------------|---------------------------------------------------------------------------|
 | catalogue-service | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` |
 | front             | `CATALOGUE_API_URL`                                                       |
+
+## Déploiement Kubernetes
+
+Le cluster du dossier `PROD/` peut recevoir PostgreSQL, le service catalogue et le front via
+Terraform. Voir [../terraform/README.md](../terraform/README.md) pour publier les images arm64,
+configurer les variables, déployer et accéder au front.

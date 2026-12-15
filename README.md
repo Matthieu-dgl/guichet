@@ -36,3 +36,16 @@ kubectl get nodes
 ## Applications
 
 Voir [guichet/README.md](guichet/README.md).
+
+## Déploiement des applications
+
+Après la création du cluster et du kubeconfig, Terraform peut déployer PostgreSQL, le catalogue
+et le front :
+
+```bash
+cd terraform
+terraform init
+```
+
+La publication des images arm64 et les variables requises sont décrites dans
+[terraform/README.md](terraform/README.md).
