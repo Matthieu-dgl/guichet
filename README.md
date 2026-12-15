@@ -1,0 +1,38 @@
+# PROD — cluster Kubernetes et applications Guichet
+
+Tout ce qu'il faut pour monter un cluster Kubernetes de test sur VMware avec Vagrant et Ansible,
+et les applications qui y seront déployées.
+
+```
+.
+├── Vagrantfile        3 VM Debian 13 (arm64) : master1, worker1, worker2
+├── ansible/           installation du cluster (containerd, kubeadm, Flannel)
+└── guichet/           billetterie Guichet : service catalogue + front
+```
+
+## Cluster
+
+| Nœud    | IP            | Rôle          |
+|---------|---------------|---------------|
+| master1 | 192.168.99.11 | control-plane |
+| worker1 | 192.168.99.12 | worker        |
+| worker2 | 192.168.99.13 | worker        |
+
+Kubernetes 1.37 (`ansible/group_vars/all.yml`), containerd, Flannel (`10.244.0.0/16`).
+
+```bash
+vagrant up
+cd ansible && ansible-playbook site.yml
+```
+
+Le playbook copie le kubeconfig admin dans `~/.kube/vagrant-prod.yaml` sur la machine hôte
+(Freelens le détecte automatiquement) :
+
+```bash
+export KUBECONFIG=~/.kube/vagrant-prod.yaml
+kubectl get nodes
+```
+
+## Applications
+
+Voir [guichet/README.md](guichet/README.md).

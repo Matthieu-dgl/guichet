@@ -1,0 +1,15 @@
+# Vagrant : état des VM et clés SSH privées — ne jamais versionner
+.vagrant/
+
+# Ansible
+*.retry
+
+# Secrets et configuration locale
+.env*.local
+*.kubeconfig
+
+# Système / éditeurs
+.DS_Store
+.idea/
+.vscode/
+*.iml

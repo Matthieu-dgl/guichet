@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: catalogue-service
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_batch_fetch_size: 50
+  flyway:
+    # db/demo : jeu de données de démonstration, chargé seulement si le catalogue est vide.
+    # Pour s'en passer : CATALOGUE_FLYWAY_LOCATIONS=classpath:db/migration
+    locations: ${CATALOGUE_FLYWAY_LOCATIONS:classpath:db/migration,classpath:db/demo}
+  mvc:
+    problemdetails:
+      enabled: true
+  docker:
+    compose:
+      lifecycle-management: start-only
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
