@@ -13,11 +13,13 @@ variable "namespace" {
 variable "catalogue_image" {
   description = "Image arm64 du service catalogue, publiée dans un registre accessible au cluster."
   type        = string
+  default     = "ghcr.io/matthieu-dgl/guichet-catalogue:0.1.0"
 }
 
 variable "front_image" {
   description = "Image arm64 du front, publiée dans un registre accessible au cluster."
   type        = string
+  default     = "ghcr.io/matthieu-dgl/guichet-front:0.1.0"
 }
 
 variable "database_image" {
