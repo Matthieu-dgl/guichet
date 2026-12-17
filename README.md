@@ -9,6 +9,7 @@ et les applications qui y seront déployées.
 ├── ansible/           installation du cluster (containerd, kubeadm, Flannel)
 ├── guichet/           billetterie Guichet : catalogue, réservation, paiement (Stripe),
 │                      notifications (Python, e-mails via Mailpit) + front
+├── supervision/       Prometheus dans le namespace supervision (Terraform + Helm)
 └── terraform/         déploiement de Guichet dans le cluster
 ```
 
@@ -51,3 +52,14 @@ terraform init
 
 La publication des images arm64 et les variables requises sont décrites dans
 [terraform/README.md](terraform/README.md).
+
+## Supervision
+
+Prometheus (métriques des nœuds, des conteneurs et des objets Kubernetes) se déploie à part, dans
+le namespace `supervision` : voir [supervision/README.md](supervision/README.md).
+
+```bash
+cd supervision
+terraform init
+terraform apply
+```
