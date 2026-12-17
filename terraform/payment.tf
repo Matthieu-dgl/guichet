@@ -200,6 +200,12 @@ resource "kubernetes_deployment_v1" "payment" {
         labels = {
           app = "payment"
         }
+        # Collecté par Prometheus (namespace supervision), job kubernetes-pods
+        annotations = {
+          "prometheus.io/scrape" = "true"
+          "prometheus.io/path"   = "/actuator/prometheus"
+          "prometheus.io/port"   = "8082"
+        }
       }
 
       spec {

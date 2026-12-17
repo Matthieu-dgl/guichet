@@ -9,11 +9,13 @@ Kubernetes déjà créé par Vagrant et Ansible. Elle ne crée pas le cluster ni
 - Cluster prêt et kubeconfig disponible dans `~/.kube/vagrant-prod.yaml`.
 - Terraform 1.6+ et accès au cluster avec `kubectl`.
 - Les images GHCR publiques arm64 définies par défaut :
-  `ghcr.io/matthieu-dgl/guichet-catalogue:0.2.0`, `ghcr.io/matthieu-dgl/guichet-reservation:0.2.0`,
-  `ghcr.io/matthieu-dgl/guichet-payment:0.1.0`, `ghcr.io/matthieu-dgl/guichet-notification:0.1.0`
+  `ghcr.io/matthieu-dgl/guichet-catalogue:0.3.0`, `ghcr.io/matthieu-dgl/guichet-reservation:0.3.0`,
+  `ghcr.io/matthieu-dgl/guichet-payment:0.2.0`, `ghcr.io/matthieu-dgl/guichet-notification:0.1.0`
   et `ghcr.io/matthieu-dgl/guichet-front:0.3.0`. Elles doivent être publiées avant
-  `terraform apply` (voir ci-dessous) : la réservation 0.2.0 a besoin des services paiement et
-  notification, et le front 0.3.0 de la réservation 0.2.0.
+  `terraform apply` (voir ci-dessous) : la réservation (depuis 0.2.0) a besoin des services
+  paiement et notification, et le front 0.3.0 d'une réservation 0.2.0 ou plus récente.
+  Catalogue 0.3.0, réservation 0.3.0 et paiement 0.2.0 exposent `/actuator/prometheus`, collecté
+  par Prometheus (voir [../supervision](../supervision/README.md)) grâce aux annotations des pods.
 - Un compte Stripe : ses clés de **test** (`sk_test_…`, `pk_test_…`).
 - Le nœud `worker1` doit rester disponible : les trois PostgreSQL utilisent un répertoire local de ce nœud,
   car le cluster n'a pas de provisionneur de volumes.
@@ -22,11 +24,11 @@ Pour reconstruire et republier les images avec un nouveau tag, depuis `PROD/` :
 
 ```bash
 docker buildx build --platform linux/arm64 --push \
-  -t ghcr.io/matthieu-dgl/guichet-catalogue:0.2.0 ./guichet/catalogue-service
+  -t ghcr.io/matthieu-dgl/guichet-catalogue:0.3.0 ./guichet/catalogue-service
 docker buildx build --platform linux/arm64 --push \
-  -t ghcr.io/matthieu-dgl/guichet-reservation:0.2.0 ./guichet/reservation-service
+  -t ghcr.io/matthieu-dgl/guichet-reservation:0.3.0 ./guichet/reservation-service
 docker buildx build --platform linux/arm64 --push \
-  -t ghcr.io/matthieu-dgl/guichet-payment:0.1.0 ./guichet/payment-service
+  -t ghcr.io/matthieu-dgl/guichet-payment:0.2.0 ./guichet/payment-service
 docker buildx build --platform linux/arm64 --push \
   -t ghcr.io/matthieu-dgl/guichet-notification:0.1.0 ./guichet/notification-service
 docker buildx build --platform linux/arm64 --push \

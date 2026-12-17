@@ -13,7 +13,7 @@ variable "namespace" {
 variable "catalogue_image" {
   description = "Image arm64 du service catalogue, publiée dans un registre accessible au cluster."
   type        = string
-  default     = "ghcr.io/matthieu-dgl/guichet-catalogue:0.2.0"
+  default     = "ghcr.io/matthieu-dgl/guichet-catalogue:0.3.0"
 }
 
 variable "front_image" {
@@ -25,13 +25,13 @@ variable "front_image" {
 variable "reservation_image" {
   description = "Image arm64 du service réservation, publiée dans un registre accessible au cluster."
   type        = string
-  default     = "ghcr.io/matthieu-dgl/guichet-reservation:0.2.0"
+  default     = "ghcr.io/matthieu-dgl/guichet-reservation:0.3.0"
 }
 
 variable "payment_image" {
   description = "Image arm64 du service paiement, publiée dans un registre accessible au cluster."
   type        = string
-  default     = "ghcr.io/matthieu-dgl/guichet-payment:0.1.0"
+  default     = "ghcr.io/matthieu-dgl/guichet-payment:0.2.0"
 }
 
 variable "notification_image" {

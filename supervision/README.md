@@ -60,10 +60,9 @@ cluster n'ayant pas de provisionneur), conservées 7 jours dans la limite de 4 G
 
 ## Métriques des applications Guichet
 
-Les services Spring Boot exposent Actuator mais pas encore de format Prometheus. Pour les collecter :
-ajouter la dépendance `io.micrometer:micrometer-registry-prometheus`, exposer l'endpoint
-(`management.endpoints.web.exposure.include=health,prometheus`), puis annoter les pods dans
-`../terraform` :
+Les services catalogue, réservation et paiement (Spring Boot) exposent `/actuator/prometheus` via
+`micrometer-registry-prometheus`. Leurs pods portent dans `../terraform` les annotations suivantes,
+qui les font découvrir par le job `kubernetes-pods` :
 
 ```hcl
 annotations = {
@@ -72,3 +71,13 @@ annotations = {
   "prometheus.io/port"   = "8080"
 }
 ```
+
+```promql
+# Requêtes HTTP par service et statut
+sum by (app, status) (rate(http_server_requests_seconds_count{namespace="guichet"}[5m]))
+
+# Heap JVM utilisée
+sum by (app) (jvm_memory_used_bytes{namespace="guichet", area="heap"})
+```
+
+Le service notification (Python) et le front n'exposent pas encore de métriques.

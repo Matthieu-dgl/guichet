@@ -202,6 +202,12 @@ resource "kubernetes_deployment_v1" "catalogue" {
         labels = {
           app = "catalogue"
         }
+        # Collecté par Prometheus (namespace supervision), job kubernetes-pods
+        annotations = {
+          "prometheus.io/scrape" = "true"
+          "prometheus.io/path"   = "/actuator/prometheus"
+          "prometheus.io/port"   = "8080"
+        }
       }
 
       spec {
@@ -559,6 +565,12 @@ resource "kubernetes_deployment_v1" "reservation" {
       metadata {
         labels = {
           app = "reservation"
+        }
+        # Collecté par Prometheus (namespace supervision), job kubernetes-pods
+        annotations = {
+          "prometheus.io/scrape" = "true"
+          "prometheus.io/path"   = "/actuator/prometheus"
+          "prometheus.io/port"   = "8081"
         }
       }
 
