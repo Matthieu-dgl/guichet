@@ -13,3 +13,8 @@
 .idea/
 .vscode/
 *.iml
+
+# Terraform : état (contient les secrets) et cache des providers
+.terraform/
+*.tfstate
+*.tfstate.*
