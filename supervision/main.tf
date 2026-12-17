@@ -10,6 +10,10 @@ terraform {
       source  = "hashicorp/helm"
       version = "~> 3.1"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.9"
+    }
   }
 }
 
@@ -29,16 +33,55 @@ resource "kubernetes_namespace_v1" "supervision" {
   }
 }
 
-# --- Stockage : le cluster n'a pas de provisionneur, on fournit un PV hostPath sur un nœud fixe ---
+locals {
+  # Loki, Alloy et Grafana tournent sur le control-plane : les workers (2 Go) sont presque pleins
+  # avec Guichet, alors que master1 (4 Go) est quasiment vide. On tolère donc son taint.
+  on_supervision_node = {
+    nodeSelector = {
+      "kubernetes.io/hostname" = var.supervision_node
+    }
+    tolerations = [{
+      key      = "node-role.kubernetes.io/control-plane"
+      operator = "Exists"
+      effect   = "NoSchedule"
+    }]
+  }
 
-resource "kubernetes_persistent_volume_v1" "prometheus" {
+  # Le cluster n'a pas de provisionneur : un PV hostPath par composant, sur un nœud fixe, et un
+  # PVC lié à ce PV. Le nom du PVC est celui qu'attend chaque chart.
+  volumes = {
+    prometheus = {
+      node  = var.prometheus_node
+      path  = var.prometheus_host_path
+      size  = var.prometheus_storage_size
+      claim = "prometheus-data"
+    }
+    loki = {
+      node = var.supervision_node
+      path = var.loki_host_path
+      size = var.loki_storage_size
+      # Nom du PVC créé par le volumeClaimTemplate du StatefulSet loki : on le crée d'avance
+      claim = "storage-loki-0"
+    }
+    grafana = {
+      node  = var.supervision_node
+      path  = var.grafana_host_path
+      size  = "1Gi"
+      claim = "grafana-data"
+    }
+  }
+}
+
+resource "kubernetes_persistent_volume_v1" "data" {
+  for_each = local.volumes
+
   metadata {
-    name = "prometheus-data"
+    name = "${each.key}-data"
   }
 
   spec {
     capacity = {
-      storage = var.prometheus_storage_size
+      storage = each.value.size
     }
     access_modes                     = ["ReadWriteOnce"]
     persistent_volume_reclaim_policy = "Retain"
@@ -46,7 +89,7 @@ resource "kubernetes_persistent_volume_v1" "prometheus" {
 
     persistent_volume_source {
       host_path {
-        path = var.prometheus_host_path
+        path = each.value.path
         type = "DirectoryOrCreate"
       }
     }
@@ -57,7 +100,7 @@ resource "kubernetes_persistent_volume_v1" "prometheus" {
           match_expressions {
             key      = "kubernetes.io/hostname"
             operator = "In"
-            values   = [var.prometheus_node]
+            values   = [each.value.node]
           }
         }
       }
@@ -65,109 +108,33 @@ resource "kubernetes_persistent_volume_v1" "prometheus" {
   }
 }
 
-resource "kubernetes_persistent_volume_claim_v1" "prometheus" {
+resource "kubernetes_persistent_volume_claim_v1" "data" {
+  for_each = local.volumes
+
   metadata {
-    name      = "prometheus-data"
+    name      = each.value.claim
     namespace = kubernetes_namespace_v1.supervision.metadata[0].name
   }
 
   spec {
     access_modes       = ["ReadWriteOnce"]
     storage_class_name = ""
-    volume_name        = kubernetes_persistent_volume_v1.prometheus.metadata[0].name
+    volume_name        = kubernetes_persistent_volume_v1.data[each.key].metadata[0].name
 
     resources {
       requests = {
-        storage = var.prometheus_storage_size
+        storage = each.value.size
       }
     }
   }
 }
 
-# --- Prometheus (chart prometheus-community/prometheus) ---
-# Serveur Prometheus + node-exporter (métriques des 3 VM) + kube-state-metrics (état des objets
-# Kubernetes). Alertmanager et Pushgateway sont désactivés : les workers n'ont que 2 Go de RAM.
+moved {
+  from = kubernetes_persistent_volume_v1.prometheus
+  to   = kubernetes_persistent_volume_v1.data["prometheus"]
+}
 
-resource "helm_release" "prometheus" {
-  name       = "prometheus"
-  namespace  = kubernetes_namespace_v1.supervision.metadata[0].name
-  repository = "https://prometheus-community.github.io/helm-charts"
-  chart      = "prometheus"
-  version    = var.prometheus_chart_version
-
-  # Le premier démarrage tire plusieurs images sur des VM modestes
-  timeout = 600
-
-  values = [yamlencode({
-    server = {
-      nodeSelector = {
-        "kubernetes.io/hostname" = var.prometheus_node
-      }
-
-      retention     = var.prometheus_retention
-      retentionSize = var.prometheus_retention_size
-
-      persistentVolume = {
-        enabled       = true
-        existingClaim = kubernetes_persistent_volume_claim_v1.prometheus.metadata[0].name
-      }
-
-      # hostPath est créé par root : fsGroup ne s'y applique pas, on donne le répertoire à
-      # l'utilisateur de Prometheus (65534) avant son démarrage.
-      extraInitContainers = [{
-        name    = "fix-permissions"
-        image   = var.init_image
-        command = ["sh", "-c", "chown -R 65534:65534 /data"]
-        securityContext = {
-          runAsUser    = 0
-          runAsNonRoot = false
-        }
-        volumeMounts = [{
-          name      = "storage-volume"
-          mountPath = "/data"
-        }]
-      }]
-
-      service = {
-        type     = "NodePort"
-        nodePort = var.prometheus_node_port
-      }
-
-      resources = {
-        requests = { cpu = "100m", memory = "384Mi" }
-        limits   = { cpu = "1", memory = "1Gi" }
-      }
-    }
-
-    configmapReload = {
-      prometheus = {
-        resources = {
-          requests = { cpu = "5m", memory = "16Mi" }
-          limits   = { cpu = "50m", memory = "32Mi" }
-        }
-      }
-    }
-
-    alertmanager = {
-      enabled = false
-    }
-
-    prometheus-pushgateway = {
-      enabled = false
-    }
-
-    kube-state-metrics = {
-      resources = {
-        requests = { cpu = "10m", memory = "48Mi" }
-        limits   = { cpu = "200m", memory = "128Mi" }
-      }
-    }
-
-    prometheus-node-exporter = {
-      resources = {
-        requests = { cpu = "10m", memory = "24Mi" }
-        limits   = { cpu = "200m", memory = "64Mi" }
-      }
-    }
-  })]
+moved {
+  from = kubernetes_persistent_volume_claim_v1.prometheus
+  to   = kubernetes_persistent_volume_claim_v1.data["prometheus"]
 }

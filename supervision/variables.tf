@@ -10,6 +10,26 @@ variable "namespace" {
   default     = "supervision"
 }
 
+variable "node_ip" {
+  description = "Adresse d'un nœud pour former les URL NodePort (tous les nœuds conviennent)."
+  type        = string
+  default     = "192.168.99.13"
+}
+
+variable "init_image" {
+  description = "Image des init containers qui donnent les répertoires hostPath aux utilisateurs des applications."
+  type        = string
+  default     = "busybox:1.37"
+}
+
+variable "supervision_node" {
+  description = "Nœud de Loki, Alloy et Grafana, avec leurs données (le control-plane, seul nœud avec de la mémoire libre)."
+  type        = string
+  default     = "master1"
+}
+
+# --- Prometheus ---
+
 variable "prometheus_chart_version" {
   description = "Version du chart Helm prometheus-community/prometheus (Prometheus v3.17.0)."
   type        = string
@@ -52,14 +72,68 @@ variable "prometheus_node_port" {
   default     = 30090
 }
 
-variable "prometheus_node_ip" {
-  description = "Adresse du nœud utilisée pour former l'URL de Prometheus."
+# --- Loki et Alloy ---
+
+variable "loki_chart_version" {
+  description = "Version du chart Helm grafana-community/loki (Loki 3.7.11)."
   type        = string
-  default     = "192.168.99.13"
+  default     = "22.3.0"
 }
 
-variable "init_image" {
-  description = "Image de l'init container qui donne le répertoire de données à Prometheus."
+variable "loki_host_path" {
+  description = "Répertoire des données Loki sur supervision_node."
   type        = string
-  default     = "busybox:1.37"
+  default     = "/var/lib/supervision/loki"
+}
+
+variable "loki_storage_size" {
+  description = "Taille déclarée du volume Loki (indicative pour un hostPath)."
+  type        = string
+  default     = "5Gi"
+}
+
+variable "loki_retention" {
+  description = "Durée de conservation des logs (format Loki, en heures)."
+  type        = string
+  default     = "168h"
+}
+
+variable "alloy_chart_version" {
+  description = "Version du chart Helm grafana/alloy (Alloy v1.23.0)."
+  type        = string
+  default     = "1.17.0"
+}
+
+# --- Grafana ---
+
+variable "grafana_chart_version" {
+  description = "Version du chart Helm grafana-community/grafana (Grafana 13.4.0)."
+  type        = string
+  default     = "15.3.0"
+}
+
+variable "grafana_host_path" {
+  description = "Répertoire des données Grafana (base SQLite, dashboards) sur supervision_node."
+  type        = string
+  default     = "/var/lib/supervision/grafana"
+}
+
+variable "grafana_node_port" {
+  description = "NodePort de l'interface web Grafana."
+  type        = number
+  default     = 30030
+}
+
+# --- Vigie (tableau de bord maison) ---
+
+variable "vigie_image" {
+  description = "Image arm64 de Vigie, construite depuis ./vigie et publiée dans un registre accessible au cluster."
+  type        = string
+  default     = "ghcr.io/matthieu-dgl/guichet-vigie:0.1.0"
+}
+
+variable "vigie_node_port" {
+  description = "NodePort de Vigie."
+  type        = number
+  default     = 30300
 }

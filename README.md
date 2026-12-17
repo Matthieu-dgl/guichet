@@ -9,7 +9,7 @@ et les applications qui y seront déployées.
 ├── ansible/           installation du cluster (containerd, kubeadm, Flannel)
 ├── guichet/           billetterie Guichet : catalogue, réservation, paiement (Stripe),
 │                      notifications (Python, e-mails via Mailpit) + front
-├── supervision/       Prometheus dans le namespace supervision (Terraform + Helm)
+├── supervision/       Prometheus, Loki, Grafana et Vigie (tableau de bord maison)
 └── terraform/         déploiement de Guichet dans le cluster
 ```
 
@@ -55,8 +55,14 @@ La publication des images arm64 et les variables requises sont décrites dans
 
 ## Supervision
 
-Prometheus (métriques des nœuds, des conteneurs et des objets Kubernetes) se déploie à part, dans
-le namespace `supervision` : voir [supervision/README.md](supervision/README.md).
+Métriques (Prometheus), logs des pods (Loki + Alloy), Grafana et Vigie, le tableau de bord maison,
+se déploient à part, dans le namespace `supervision` : voir [supervision/README.md](supervision/README.md).
+
+| Interface  | URL                          |
+|------------|------------------------------|
+| Vigie      | http://192.168.99.13:30300   |
+| Grafana    | http://192.168.99.13:30030   |
+| Prometheus | http://192.168.99.13:30090   |
 
 ```bash
 cd supervision

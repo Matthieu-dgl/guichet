@@ -1,0 +1,130 @@
+:root {
+	--sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+	/* Thème sombre par défaut */
+	--bg: #0b1020;
+	--bg-glow: radial-gradient(1200px 600px at 10% -10%, #1b2a55 0%, transparent 60%),
+		radial-gradient(900px 500px at 110% 0%, #2a1b4d 0%, transparent 55%);
+	--surface: #121a2e;
+	--surface-raised: #18223a;
+	--surface-sunken: #0d1426;
+	--border: #243150;
+	--border-faint: #1a2440;
+	--grid: #1e2944;
+	--track: #1f2a45;
+	--hover: #1a2542;
+	--text: #e6ebf5;
+	--text-muted: #a4afc6;
+	--text-faint: #6c7894;
+	--shadow: 0 10px 30px -12px rgb(0 0 0 / 0.6);
+
+	--ok: #34d399;
+	--warn: #fbbf24;
+	--crit: #f87171;
+
+	--c1: #5b9dff;
+	--c2: #34d399;
+	--c3: #fbbf24;
+	--c4: #c084fc;
+	--c5: #fb7185;
+	--c6: #22d3ee;
+	--c7: #a3e635;
+	--c8: #f97316;
+
+	color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+	:root {
+		--bg: #f3f5fa;
+		--bg-glow: radial-gradient(1200px 600px at 10% -10%, #dfe8ff 0%, transparent 60%),
+			radial-gradient(900px 500px at 110% 0%, #efe3ff 0%, transparent 55%);
+		--surface: #ffffff;
+		--surface-raised: #ffffff;
+		--surface-sunken: #f6f8fc;
+		--border: #dfe4ef;
+		--border-faint: #edf0f6;
+		--grid: #edf0f6;
+		--track: #e8ecf4;
+		--hover: #f0f4fb;
+		--text: #131a2c;
+		--text-muted: #4a5672;
+		--text-faint: #8590a8;
+		--shadow: 0 10px 30px -14px rgb(20 30 60 / 0.25);
+
+		--ok: #059669;
+		--warn: #d97706;
+		--crit: #dc2626;
+
+		--c1: #2563eb;
+		--c2: #059669;
+		--c3: #d97706;
+		--c4: #9333ea;
+		--c5: #e11d48;
+		--c6: #0891b2;
+		--c7: #65a30d;
+		--c8: #ea580c;
+
+		color-scheme: light;
+	}
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	min-height: 100%;
+}
+
+body {
+	background: var(--bg-glow), var(--bg);
+	background-attachment: fixed;
+	color: var(--text);
+	font-family: var(--sans);
+	font-size: 14px;
+	line-height: 1.45;
+	-webkit-font-smoothing: antialiased;
+}
+
+button {
+	font: inherit;
+}
+
+:focus-visible {
+	outline: 2px solid var(--c1);
+	outline-offset: 2px;
+}
+
+.segmented {
+	display: inline-flex;
+	padding: 3px;
+	gap: 2px;
+	background: var(--surface-sunken);
+	border: 1px solid var(--border);
+	border-radius: 10px;
+}
+
+.segmented button {
+	height: 26px;
+	padding: 0 10px;
+	border: none;
+	border-radius: 7px;
+	background: none;
+	color: var(--text-muted);
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.segmented button:hover {
+	color: var(--text);
+}
+
+.segmented button.active {
+	background: var(--surface-raised);
+	color: var(--text);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}

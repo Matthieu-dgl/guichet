@@ -1,0 +1,29 @@
+{
+  "name": "vigie",
+  "version": "0.1.0",
+  "description": "Vigie : tableau de bord de supervision du cluster Guichet (Prometheus + Loki)",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib": "./src/lib",
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "start": "node build"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "6.0.6",
+    "@sveltejs/kit": "3.4.1",
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@types/node": "26.6.11",
+    "svelte": "5.60.0",
+    "svelte-check": "4.7.9",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  },
+  "packageManager": "pnpm@11.24.0"
+}
