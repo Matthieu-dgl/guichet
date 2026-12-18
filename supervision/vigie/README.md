@@ -82,7 +82,7 @@ les adresses internes du namespace `supervision`.
 ## Publier
 
 ```bash
-docker buildx build --platform linux/arm64 --push -t ghcr.io/matthieu-dgl/guichet-vigie:0.2.0 .
+docker buildx build --platform linux/arm64 --push -t ghcr.io/matthieu-dgl/guichet-vigie:0.2.1 .
 ```
 
 Le paquet GHCR doit être **public** pour que les nœuds puissent le tirer (comme les images Guichet).

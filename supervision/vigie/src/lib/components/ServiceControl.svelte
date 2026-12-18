@@ -34,7 +34,9 @@
 	});
 
 	const since = (t: number | null) => (t === null ? f.dash : f.duration(Math.max(0, (now - t) / 1000)));
-	const shortPod = (name: string) => name.replace(`${w.name}-`, '…');
+	const shortPod = (name: string) =>
+		w.kind === 'Deployment' && name.startsWith(`${w.name}-`) ? `…${name.slice(name.lastIndexOf('-'))}` : name;
+	const idle = $derived(service !== undefined && (service.rps ?? 0) === 0);
 	const disabled = $derived(!enabled || busy);
 </script>
 
@@ -51,7 +53,7 @@
 	</header>
 
 	<div class="controls">
-		<div class="replicas">
+		<div class="replicas" title="Réplicas prêts / demandés">
 			<strong>{w.ready}</strong><span class="of">/{w.desired}</span>
 			<span class="label">réplica{w.desired > 1 ? 's' : ''} prêt{w.ready > 1 ? 's' : ''}</span>
 		</div>
@@ -68,9 +70,7 @@
 				aria-label="Ajouter un réplica">+</button
 			>
 		</div>
-	</div>
-
-	<div class="actions">
+		<div class="actions">
 		{#if w.desired === 0}
 			<button class="btn primary" {disabled} onclick={() => onaction('start')}>
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
@@ -86,25 +86,29 @@
 				Arrêter
 			</button>
 		{/if}
-		{#if busy}<span class="spinner" aria-label="Action en cours"></span>{/if}
+			{#if busy}<span class="spinner" aria-label="Action en cours"></span>{/if}
+		</div>
 	</div>
 
 	{#if slos.length}
 		<div class="slos">
+			<div class="slo-head"><span>SLO / SLA sur 7 j</span><span>SLI</span><span>Budget</span><span></span></div>
 			{#each slos as s (s.id)}
 				{@const st = SLO_STATES[s.state]}
 				{@const remaining = s.budgetRemaining}
-				<button class="slo" onclick={() => onslo(s.id)} title="Voir le détail du SLO">
-					<span class="slo-title">{s.title}</span>
-					<strong class="t-{st.tone}">{f.sli(s.sli)}</strong>
-					<span class="slo-target">SLO {f.sli(s.objective)} · SLA {f.sli(s.sla)}</span>
-					<div class="bar {remaining === null ? 'muted' : remaining < 25 ? 'crit' : remaining < 50 ? 'warn' : 'ok'}">
-						<span style:width="{Math.max(0, Math.min(100, remaining ?? 0))}%"></span>
-					</div>
-					<span class="slo-foot">
-						<span class="pill {st.tone}">{st.label}</span>
-						<span class="budget">{remaining === null ? '' : remaining < 0 ? 'budget épuisé' : `budget ${f.percent(remaining)}`}</span>
+				<button class="slo" onclick={() => onslo(s.id)} title="{s.sliLabel} — voir le détail">
+					<span class="slo-name">
+						<span class="slo-title">{s.title}</span>
+						<span class="slo-target">SLO {f.sli(s.objective)} · SLA {f.sli(s.sla)}</span>
 					</span>
+					<strong class="t-{st.tone}">{f.sli(s.sli)}</strong>
+					<span class="slo-budget">
+						<span class="bar {remaining === null ? 'muted' : remaining < 25 ? 'crit' : remaining < 50 ? 'warn' : 'ok'}">
+							<span style:width="{Math.max(0, Math.min(100, remaining ?? 0))}%"></span>
+						</span>
+						<span class="budget">{remaining === null ? f.dash : remaining < 0 ? 'épuisé' : f.percent(remaining)}</span>
+					</span>
+					<span class="pill {st.tone}">{st.label}</span>
 				</button>
 			{/each}
 		</div>
@@ -118,7 +122,8 @@
 			<div><dt>Heap</dt><dd>{f.bytes(service.heapUsed)}</dd></div>
 			<div><dt>CPU</dt><dd>{f.percent(service.cpuPercent, 1)}</dd></div>
 		</dl>
-		<Sparkline points={service.rpsHistory} color="var(--c2)" height={30} />
+		{#if idle}<p class="idle">Aucune requête ces 2 dernières minutes : latence et taux d'erreur non mesurés.</p>{/if}
+		<Sparkline points={service.rpsHistory} color="var(--c2)" height={28} />
 	{/if}
 
 	<ul class="pods">
@@ -144,6 +149,7 @@
 	.svc {
 		position: relative;
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 14px;
 		align-content: start;
 		min-width: 0;
@@ -183,6 +189,9 @@
 	.id > div {
 		min-width: 0;
 	}
+	header .pill {
+		flex: none;
+	}
 	.led {
 		flex: none;
 		width: 10px;
@@ -217,12 +226,20 @@
 	}
 	.controls {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
+		gap: 10px 12px;
+		padding: 10px 12px;
+		background: var(--surface-sunken);
+		border: 1px solid var(--border-faint);
+		border-radius: 12px;
+	}
+	.replicas {
+		margin-right: auto;
+		white-space: nowrap;
 	}
 	.replicas strong {
-		font-size: 26px;
+		font-size: 22px;
 		font-variant-numeric: tabular-nums;
 	}
 	.replicas .of {
@@ -239,7 +256,7 @@
 		align-items: center;
 		border: 1px solid var(--border);
 		border-radius: 10px;
-		background: var(--surface-sunken);
+		background: var(--surface);
 		overflow: hidden;
 	}
 	.stepper button {
@@ -269,9 +286,9 @@
 	.btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 7px;
-		height: 32px;
-		padding: 0 12px;
+		gap: 6px;
+		height: 30px;
+		padding: 0 11px;
 		border: 1px solid var(--border);
 		border-radius: 9px;
 		background: var(--surface-raised);
@@ -317,54 +334,82 @@
 	}
 	.slos {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
-		gap: 8px;
-	}
-	.slo {
-		display: grid;
-		gap: 3px;
-		padding: 9px 10px;
-		text-align: left;
+		gap: 2px;
+		padding: 6px;
 		background: var(--surface-sunken);
 		border: 1px solid var(--border-faint);
-		border-radius: 11px;
+		border-radius: 12px;
+	}
+	.slo-head,
+	.slo {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 70px 88px 92px;
+		align-items: center;
+		gap: 8px;
+	}
+	.slo-head {
+		padding: 2px 8px 4px;
+		font-size: 10.5px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-faint);
+	}
+	.slo {
+		padding: 6px 8px;
+		text-align: left;
+		background: none;
+		border: none;
+		border-radius: 9px;
 		color: var(--text);
 		font: inherit;
 		cursor: pointer;
 	}
 	.slo:hover {
-		border-color: var(--border);
+		background: var(--hover);
+	}
+	.slo-name {
+		display: grid;
+		min-width: 0;
 	}
 	.slo-title {
-		font-size: 11px;
+		font-size: 13px;
 		font-weight: 600;
-		color: var(--text-muted);
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
 	}
-	.slo strong {
-		font-size: 18px;
-		font-variant-numeric: tabular-nums;
-	}
-	.slo-target,
-	.budget {
+	.slo-target {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		font-size: 11px;
 		color: var(--text-faint);
 	}
-	.slo .bar {
-		margin: 3px 0;
+	.slo strong {
+		font-size: 15px;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+	.slo-budget {
+		display: grid;
+		gap: 3px;
+	}
+	.slo-budget .bar {
+		display: block;
 		min-width: 0;
 	}
-	.slo-foot {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 4px;
+	.budget {
+		font-size: 11px;
+		color: var(--text-faint);
+		font-variant-numeric: tabular-nums;
 	}
-	.slo-foot .pill {
-		padding: 1px 7px;
-		font-size: 10px;
+	.slo .pill {
+		justify-self: end;
+		padding: 2px 8px;
+		font-size: 10.5px;
+	}
+	.idle {
+		margin: -6px 0 0;
+		font-size: 11.5px;
+		color: var(--text-faint);
 	}
 	.t-warn {
 		color: var(--warn);
@@ -378,7 +423,7 @@
 	.metrics {
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));
-		gap: 8px;
+		gap: 8px 10px;
 		margin: 0;
 	}
 	.metrics dt {
@@ -391,6 +436,12 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.metrics dd.faint {
+		font-size: 12px;
+		font-weight: 500;
 	}
 	.pods {
 		display: grid;
@@ -413,6 +464,10 @@
 	}
 	.pod-name {
 		flex: none;
+		max-width: 45%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.grow {
 		flex: 1;

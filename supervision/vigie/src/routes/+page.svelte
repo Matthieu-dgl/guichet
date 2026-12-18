@@ -6,6 +6,7 @@
 	import ServiceControl from '#lib/components/ServiceControl.svelte';
 	import SloPanel from '#lib/components/SloPanel.svelte';
 	import Sparkline from '#lib/components/Sparkline.svelte';
+	import WorkloadTable from '#lib/components/WorkloadTable.svelte';
 	import * as f from '#lib/format.ts';
 	import type {
 		ControlAction,
@@ -286,6 +287,14 @@
 				a.name.localeCompare(b.name)
 		)
 	);
+	/** Services applicatifs (métriques et SLO) en cartes, le reste en tableau */
+	const appWorkloads = $derived(controlled.filter((w) => serviceOf(w.app)));
+	const otherWorkloads = $derived(controlled.filter((w) => !serviceOf(w.app)));
+	const counts = $derived.by(() => {
+		const c = { ok: 0, warn: 0, crit: 0, muted: 0 };
+		for (const w of controlled) c[workloadState(w).tone]++;
+		return c;
+	});
 	const workloadState = (w: ControlWorkload): { label: string; tone: f.Tone } =>
 		w.desired === 0
 			? { label: 'Arrêté', tone: 'muted' }
@@ -598,8 +607,17 @@
 				{/if}
 
 				{#if controlled.length}
+					<section class="svc-summary">
+						<div class="sum ok"><strong>{counts.ok}</strong> en service</div>
+						<div class="sum warn" class:zero={!counts.warn}><strong>{counts.warn}</strong> dégradé(s) ou en déploiement</div>
+						<div class="sum crit" class:zero={!counts.crit}><strong>{counts.crit}</strong> hors service</div>
+						<div class="sum muted" class:zero={!counts.muted}><strong>{counts.muted}</strong> arrêté(s)</div>
+						<span class="muted sum-note">Namespace {control?.namespaces.join(', ')} · actualisé toutes les 5 s</span>
+					</section>
+
+					<h2 class="group-title">Services applicatifs <span class="muted">(métriques, SLO et SLA)</span></h2>
 					<section class="svc-grid">
-						{#each controlled as w (wkey(w))}
+						{#each appWorkloads as w (wkey(w))}
 							<ServiceControl
 								{w}
 								service={serviceOf(w.app)}
@@ -612,6 +630,19 @@
 							/>
 						{/each}
 					</section>
+
+					{#if otherWorkloads.length}
+						<section class="card">
+							<h2>Autres workloads <span class="muted">(front, notifications, e-mails, bases de données)</span></h2>
+							<WorkloadTable
+								workloads={otherWorkloads}
+								{busy}
+								enabled={control?.enabled ?? false}
+								{now}
+								onaction={(w, action, extra) => request(w, action, extra)}
+							/>
+						</section>
+					{/if}
 				{:else}
 					<section class="svc-grid">
 						{#each data.services as s (s.name)}
@@ -1143,9 +1174,11 @@
 	}
 	.badge.warn {
 		--tone: var(--warn);
+		color: #fff;
 	}
 	.badge.crit {
 		--tone: var(--crit);
+		color: #fff;
 	}
 	.side-foot {
 		display: grid;
@@ -1411,8 +1444,55 @@
 	}
 	.svc-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 470px), 1fr));
+		align-items: start;
 		gap: 16px;
+	}
+	.svc-summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px;
+	}
+	.sum {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 6px;
+		padding: 8px 14px;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-left: 3px solid var(--tone);
+		border-radius: 12px;
+		font-size: 13px;
+		color: var(--text-muted);
+	}
+	.sum strong {
+		font-size: 18px;
+		color: var(--text);
+		font-variant-numeric: tabular-nums;
+	}
+	.sum.ok {
+		--tone: var(--ok);
+	}
+	.sum.warn {
+		--tone: var(--warn);
+	}
+	.sum.crit {
+		--tone: var(--crit);
+	}
+	.sum.muted {
+		--tone: var(--text-faint);
+	}
+	.sum.zero {
+		opacity: 0.55;
+	}
+	.sum-note {
+		margin-left: auto;
+	}
+	.group-title {
+		margin: 4px 0 -4px;
+		font-size: 15px;
+		font-weight: 600;
 	}
 	.feed {
 		display: grid;
