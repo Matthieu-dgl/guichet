@@ -9,5 +9,17 @@ export const variables = defineEnvVars({
 	LOKI_URL: {
 		description: 'URL de l’API Loki',
 		schema: (value) => value || 'http://loki.supervision.svc.cluster.local:3100'
+	},
+	CONTROL_NAMESPACES: {
+		description: 'Namespaces dont Vigie peut piloter les workloads (séparés par des virgules)',
+		schema: (value) => value || 'guichet'
+	},
+	KUBE_API_URL: {
+		description: 'API Kubernetes hors du cluster (développement) ; dans le cluster : compte de service',
+		schema: (value) => value || ''
+	},
+	KUBE_TOKEN: {
+		description: 'Jeton d’accès à KUBE_API_URL (développement)',
+		schema: (value) => value || ''
 	}
 });

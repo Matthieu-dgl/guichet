@@ -137,3 +137,9 @@ variable "vigie_node_port" {
   type        = number
   default     = 30300
 }
+
+variable "vigie_control_namespaces" {
+  description = "Namespaces dont Vigie peut démarrer, arrêter, redémarrer et mettre à l'échelle les workloads."
+  type        = list(string)
+  default     = ["guichet"]
+}

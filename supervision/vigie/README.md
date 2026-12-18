@@ -18,6 +18,23 @@ services, trafic HTTP, volume et lignes d'erreur des logs, flux de logs en direc
   service injoignable ou en erreur, heap JVM saturée, attente de connexion BDD, cible Prometheus en
   échec, redémarrages.
 
+## Back-office : pilotage des services
+
+Vue **Services** : une carte par workload du namespace `guichet` (Deployments et StatefulSets) avec
+son état, ses réplicas, ses SLO/SLA, ses métriques et ses pods. Actions : **démarrer**, **arrêter**
+(les réplicas sont mémorisés dans l'annotation `vigie.guichet/replicas`), **redémarrer** (rollout),
+**changer le nombre de réplicas**, **supprimer un pod**. Les actions destructrices demandent une
+confirmation ; chacune est inscrite au journal de la vue et dans les logs du pod (donc dans Loki :
+`{app="vigie"} |= "action="`). Les événements Kubernetes du namespace sont affichés à côté.
+
+- Droits : compte de service `vigie` et Role `vigie-control` limité aux namespaces de
+  `vigie_control_namespaces` (par défaut `guichet`), voir [../vigie.tf](../vigie.tf).
+- Vigie n'a pas d'authentification : n'importe qui sur le réseau privé Vagrant peut piloter les services.
+- Un `terraform apply` de `../terraform` remet les réplicas déclarés (1) et retire l'annotation de
+  redémarrage : les actions de Vigie sont faites pour des essais, pas pour durer.
+- En développement, hors cluster : `KUBE_API_URL` (adresse de l'API) et `KUBE_TOKEN`
+  (`kubectl -n supervision create token vigie`), plus `NODE_EXTRA_CA_CERTS` vers la CA du cluster.
+
 ## SLO et SLA
 
 La route `/api/slo` (cache d'une minute) calcule les SLO sur **7 jours glissants**, la rétention de

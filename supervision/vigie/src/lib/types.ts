@@ -263,3 +263,65 @@ export interface LogsResponse {
 	apps: string[];
 	error?: string;
 }
+
+// --- Pilotage Kubernetes ---
+
+export type WorkloadKind = 'Deployment' | 'StatefulSet';
+export type ControlAction = 'start' | 'stop' | 'restart' | 'scale' | 'delete-pod';
+
+export interface ControlPod {
+	name: string;
+	phase: string;
+	ready: boolean;
+	restarts: number;
+	node: string;
+	startedAt: number | null; // ms
+	reason: string;
+}
+
+export interface ControlWorkload {
+	kind: WorkloadKind;
+	namespace: string;
+	name: string;
+	/** Label app du gabarit de pod : relie le workload à ses métriques et SLO */
+	app: string;
+	desired: number;
+	ready: number;
+	updated: number;
+	/** Réplicas mémorisés à l'arrêt, rendus au redémarrage */
+	savedReplicas: number | null;
+	images: string[];
+	restartedAt: number | null; // ms
+	createdAt: number | null; // ms
+	/** Déploiement en cours (nouvelle version, redémarrage, mise à l'échelle) */
+	progressing: boolean;
+	pods: ControlPod[];
+}
+
+export interface KubeEvent {
+	time: number; // ms
+	type: string; // Normal | Warning
+	reason: string;
+	message: string;
+	object: string; // Kind/nom
+	namespace: string;
+	count: number;
+}
+
+export interface ActionRecord {
+	at: number; // ms
+	action: ControlAction;
+	target: string;
+	ok: boolean;
+	message: string;
+}
+
+export interface ControlState {
+	/** false : Vigie n'a pas d'accès à l'API Kubernetes (hors cluster, sans jeton) */
+	enabled: boolean;
+	namespaces: string[];
+	workloads: ControlWorkload[];
+	events: KubeEvent[];
+	journal: ActionRecord[];
+	error?: string;
+}

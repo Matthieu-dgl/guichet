@@ -27,7 +27,10 @@ resource "kubernetes_deployment_v1" "vigie" {
       }
 
       spec {
-        node_selector = local.on_supervision_node.nodeSelector
+        node_selector        = local.on_supervision_node.nodeSelector
+        service_account_name = kubernetes_service_account_v1.vigie.metadata[0].name
+        # Jeton du compte de service, pour piloter les workloads (voir le RBAC plus bas)
+        automount_service_account_token = true
 
         toleration {
           key      = "node-role.kubernetes.io/control-plane"
@@ -61,6 +64,17 @@ resource "kubernetes_deployment_v1" "vigie" {
           env {
             name  = "LOKI_URL"
             value = "http://loki.${var.namespace}.svc.cluster.local:3100"
+          }
+
+          env {
+            name  = "CONTROL_NAMESPACES"
+            value = join(",", var.vigie_control_namespaces)
+          }
+
+          # CA du cluster, pour que Node fasse confiance à l'API Kubernetes
+          env {
+            name  = "NODE_EXTRA_CA_CERTS"
+            value = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
           }
 
           resources {
@@ -128,5 +142,63 @@ resource "kubernetes_service_v1" "vigie" {
       target_port = "http"
       node_port   = var.vigie_node_port
     }
+  }
+}
+
+# --- Pilotage : Vigie peut démarrer, arrêter, redémarrer et mettre à l'échelle les workloads ---
+# Droits limités aux namespaces de var.vigie_control_namespaces (Role, pas ClusterRole).
+
+resource "kubernetes_service_account_v1" "vigie" {
+  metadata {
+    name      = "vigie"
+    namespace = kubernetes_namespace_v1.supervision.metadata[0].name
+  }
+}
+
+resource "kubernetes_role_v1" "vigie_control" {
+  for_each = toset(var.vigie_control_namespaces)
+
+  metadata {
+    name      = "vigie-control"
+    namespace = each.value
+  }
+
+  rule {
+    api_groups = ["apps"]
+    resources  = ["deployments", "statefulsets"]
+    verbs      = ["get", "list", "watch", "patch"]
+  }
+
+  rule {
+    api_groups = [""]
+    resources  = ["pods"]
+    verbs      = ["get", "list", "watch", "delete"]
+  }
+
+  rule {
+    api_groups = [""]
+    resources  = ["events"]
+    verbs      = ["get", "list", "watch"]
+  }
+}
+
+resource "kubernetes_role_binding_v1" "vigie_control" {
+  for_each = toset(var.vigie_control_namespaces)
+
+  metadata {
+    name      = "vigie-control"
+    namespace = each.value
+  }
+
+  role_ref {
+    api_group = "rbac.authorization.k8s.io"
+    kind      = "Role"
+    name      = kubernetes_role_v1.vigie_control[each.key].metadata[0].name
+  }
+
+  subject {
+    kind      = "ServiceAccount"
+    name      = kubernetes_service_account_v1.vigie.metadata[0].name
+    namespace = kubernetes_service_account_v1.vigie.metadata[0].namespace
   }
 }

@@ -6,9 +6,11 @@
 	interface Props {
 		report: SloReport | null;
 		failure?: string;
+		/** SLO à afficher en détail (choisi ailleurs, par exemple depuis une carte de service) */
+		focus?: string;
 	}
 
-	let { report, failure = '' }: Props = $props();
+	let { report, failure = '', focus = '' }: Props = $props();
 
 	const STATES: Record<SloState, { label: string; icon: string; tone: f.Tone }> = {
 		ok: { label: 'Tenu', icon: '✓', tone: 'ok' },
@@ -27,6 +29,9 @@
 
 	// SLO affiché en détail : choisi par clic, sinon le plus mal en point
 	let selectedId = $state('');
+	$effect(() => {
+		if (focus) selectedId = focus;
+	});
 	const selected = $derived.by(() => {
 		const chosen = slos.find((s) => s.id === selectedId);
 		if (chosen) return chosen;
