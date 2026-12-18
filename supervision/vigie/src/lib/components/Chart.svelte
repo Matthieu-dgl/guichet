@@ -11,7 +11,19 @@
 		stacked?: boolean;
 		/** Valeur maximale imposée (ex. 100 pour des pourcentages) */
 		max?: number;
+		/** Valeur minimale de l'axe (0 par défaut) : les valeurs plus basses sont écrêtées */
+		min?: number;
+		/** Lignes horizontales de référence (objectif, SLA, seuil…) */
+		thresholds?: Threshold[];
+		/** Couleur imposée par nom de série (sinon la palette, dans l'ordre) */
+		colors?: Record<string, string>;
 		empty?: string;
+	}
+
+	interface Threshold {
+		value: number;
+		label: string;
+		tone?: 'ok' | 'warn' | 'crit' | 'muted';
 	}
 
 	let {
@@ -20,18 +32,22 @@
 		height = 220,
 		stacked = false,
 		max,
+		min = 0,
+		thresholds = [],
+		colors = {},
 		empty = 'Aucune donnée sur la période'
 	}: Props = $props();
 
 	const PALETTE = ['--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'];
 	const PAD = { top: 12, right: 12, bottom: 26, left: 56 };
 
+	const uid = Math.random().toString(36).slice(2, 8);
 	let width = $state(600);
 	let hidden = $state(new Set<string>());
 	let hoverX: number | null = $state(null);
 
 	const colored = $derived(
-		series.map((s, i) => ({ ...s, color: `var(${PALETTE[i % PALETTE.length]})` }))
+		series.map((s, i) => ({ ...s, color: colors[s.name] ?? `var(${PALETTE[i % PALETTE.length]})` }))
 	);
 	const visible = $derived(colored.filter((s) => !hidden.has(s.name) && s.points.length > 0));
 
@@ -61,7 +77,11 @@
 	const yMax = $derived(
 		max ??
 			niceMax(
-				Math.max(0, ...layers.flatMap((layer) => layer.map((p) => (p ? p[2] : 0)))) * 1.05
+				Math.max(
+					0,
+					...layers.flatMap((layer) => layer.map((p) => (p ? p[2] : 0))),
+					...thresholds.map((t) => t.value)
+				) * 1.05
 			)
 	);
 	const tMin = $derived(times[0] ?? 0);
@@ -70,7 +90,10 @@
 	const plotH = $derived(height - PAD.top - PAD.bottom);
 
 	const x = (t: number) => PAD.left + (tMax === tMin ? 0 : ((t - tMin) / (tMax - tMin)) * plotW);
-	const y = (v: number) => PAD.top + plotH - (v / yMax) * plotH;
+	const y = (v: number) => {
+		const clamped = Math.min(yMax, Math.max(min, v));
+		return PAD.top + plotH - ((clamped - min) / (yMax - min || 1)) * plotH;
+	};
 
 	/** Chemin SVG en sautant les trous (valeurs absentes) */
 	function linePath(layer: ([number, number, number] | null)[]) {
@@ -107,7 +130,7 @@
 			.join('');
 	}
 
-	const yTicks = $derived([0, 0.25, 0.5, 0.75, 1].map((f) => f * yMax));
+	const yTicks = $derived([0, 0.25, 0.5, 0.75, 1].map((f) => min + f * (yMax - min)));
 	const xTicks = $derived.by(() => {
 		if (times.length < 2) return [];
 		const n = Math.max(2, Math.min(6, Math.floor(plotW / 110)));
@@ -163,7 +186,7 @@
 		>
 			<defs>
 				{#each visible as s, i (s.name)}
-					<linearGradient id="g-{i}-{s.name.replace(/\W/g, '')}" x1="0" y1="0" x2="0" y2="1">
+					<linearGradient id="g-{uid}-{i}" x1="0" y1="0" x2="0" y2="1">
 						<stop offset="0%" stop-color={s.color} stop-opacity={stacked ? 0.55 : 0.28} />
 						<stop offset="100%" stop-color={s.color} stop-opacity={stacked ? 0.25 : 0} />
 					</linearGradient>
@@ -176,6 +199,10 @@
 					{format(tick)}
 				</text>
 			{/each}
+			{#each thresholds as th}
+				<line class="threshold {th.tone ?? 'muted'}" x1={PAD.left} x2={PAD.left + plotW} y1={y(th.value)} y2={y(th.value)} />
+				<text class="threshold-label" x={PAD.left + plotW - 4} y={y(th.value) - 5} text-anchor="end">{th.label}</text>
+			{/each}
 			{#each xTicks as tick}
 				<text class="axis" x={x(tick)} y={height - 6} text-anchor="middle">
 					{spansDays ? `${day(tick * 1000)} ${clock(tick * 1000)}` : clock(tick * 1000)}
@@ -183,7 +210,7 @@
 			{/each}
 
 			{#each visible as s, i (s.name)}
-				<path d={areaPath(layers[i])} fill="url(#g-{i}-{s.name.replace(/\W/g, '')})" />
+				<path d={areaPath(layers[i])} fill="url(#g-{uid}-{i})" />
 				<path d={linePath(layers[i])} fill="none" stroke={s.color} stroke-width="1.8" stroke-linejoin="round" />
 			{/each}
 
@@ -204,7 +231,7 @@
 				style:left="{Math.min(tooltip.left + 12, width - 220)}px"
 				style:top="{PAD.top}px"
 			>
-				<div class="tooltip-time">{clock(tooltip.t * 1000)}</div>
+				<div class="tooltip-time">{spansDays ? `${day(tooltip.t * 1000)} ${clock(tooltip.t * 1000)}` : clock(tooltip.t * 1000)}</div>
 				{#each tooltip.rows.slice(0, 8) as row}
 					<div class="tooltip-row">
 						<span class="swatch" style:background={row.color}></span>
@@ -248,6 +275,28 @@
 		fill: var(--text-faint);
 		font-size: 11px;
 		font-variant-numeric: tabular-nums;
+	}
+	.threshold {
+		stroke-width: 1.5;
+		stroke-dasharray: 6 4;
+		stroke: var(--text-faint);
+	}
+	.threshold.ok {
+		stroke: var(--ok);
+	}
+	.threshold.warn {
+		stroke: var(--warn);
+	}
+	.threshold.crit {
+		stroke: var(--crit);
+	}
+	.threshold-label {
+		fill: var(--text-muted);
+		font-size: 11px;
+		font-weight: 600;
+		paint-order: stroke;
+		stroke: var(--surface);
+		stroke-width: 3px;
 	}
 	.cursor {
 		stroke: var(--text-faint);

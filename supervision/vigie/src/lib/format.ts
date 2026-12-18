@@ -82,3 +82,40 @@ export function tone(value: number | null | undefined, warn: number, crit: numbe
 	if (value >= warn) return 'warn';
 	return 'ok';
 }
+
+/** Pourcentage de SLI : assez de décimales pour distinguer 99,9 de 99,95 */
+export function sli(value: number | null | undefined): string {
+	if (value === null || value === undefined || !Number.isFinite(value)) return dash;
+	const digits = value >= 99.9 ? 3 : value >= 99 ? 2 : 1;
+	return `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(value)} %`;
+}
+
+/** Débit en octets par seconde */
+export function bytesRate(value: number | null | undefined): string {
+	if (value === null || value === undefined || !Number.isFinite(value)) return dash;
+	return `${bytes(value)}/s`;
+}
+
+/** Nombre compact : 1 234, 12,3 k, 4,5 M */
+export function compact(value: number | null | undefined): string {
+	if (value === null || value === undefined || !Number.isFinite(value)) return dash;
+	return new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+}
+
+/** Durée autorisée par un objectif (en %) sur une période (en secondes) */
+export function allowedDowntime(objective: number, periodSeconds: number): string {
+	const s = ((100 - objective) / 100) * periodSeconds;
+	if (s < 60) return `${nf(0).format(s)} s`;
+	if (s < 3600) {
+		const m = Math.floor(s / 60);
+		const rest = Math.round(s % 60);
+		return rest ? `${m} min ${rest} s` : `${m} min`;
+	}
+	return duration(s);
+}
+
+/** Version courte d'une image : nom:tag sans le registre */
+export function image(ref: string): string {
+	const last = ref.split('/').pop() ?? ref;
+	return last.split('@')[0];
+}

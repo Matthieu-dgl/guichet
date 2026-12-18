@@ -9,8 +9,44 @@ services, trafic HTTP, volume et lignes d'erreur des logs, flux de logs en direc
   l'affichage du reste (bandeau « requêtes en échec »).
 - Rafraîchissement toutes les 15 s (logs : 5 s en mode « En direct »), périodes 15 min à 24 h,
   thème clair ou sombre selon le système.
-- Points d'attention calculés : nœud non prêt, CPU/mémoire/disque élevés, pod non prêt, service
-  injoignable ou en erreur, cible Prometheus en échec, redémarrages.
+- Sections : synthèse (14 indicateurs), **SLO & SLA**, services, endpoints HTTP, nœuds, capacité par
+  namespace, workloads, pods, logs, collecte Prometheus ; barre de navigation avec le nombre de points
+  d'attention par section.
+- Points d'attention calculés : SLA violé, SLO manqué, budget d'erreur consommé trop vite ou presque
+  épuisé, nœud non prêt, CPU/mémoire/disque élevés, disque plein sous 7 jours, mémoire réservée saturée,
+  pod non prêt ou en CrashLoopBackOff, OOMKilled, pod proche de sa limite mémoire, workload incomplet,
+  service injoignable ou en erreur, heap JVM saturée, attente de connexion BDD, cible Prometheus en
+  échec, redémarrages.
+
+## SLO et SLA
+
+La route `/api/slo` (cache d'une minute) calcule les SLO sur **7 jours glissants**, la rétention de
+Prometheus. Objectifs et engagements se règlent dans [src/lib/slo.ts](src/lib/slo.ts).
+
+| SLO | SLI | Objectif / SLA par défaut |
+|-----|-----|---------------------------|
+| Disponibilité (par service) | requêtes HTTP sans 5xx, hors Actuator | 99,5 % / 99 % (payment : 99,9 % / 99,5 %) |
+| Latence (par service) | requêtes sous le seuil (catalogue 300 ms, reservation 500 ms, payment 1 s) | 99 % / 95 % |
+| Joignabilité (par service) | minutes où au moins une instance répond à Prometheus | 99,5 % / 99 % |
+| Nœuds prêts | minutes-nœud à l'état Ready | 99,5 % / 99 % |
+| API Kubernetes | requêtes sans 5xx, hors WATCH | 99,9 % / 99,5 % |
+
+Pour chaque SLO : SLI sur 5 min, 1 h, 6 h, 24 h et 7 j, budget d'erreur restant, burn rate,
+estimation de l'épuisement du budget, historique horaire et burndown. Alertes multi-fenêtres :
+*urgente* au-delà de ×14,4 sur 1 h (confirmée sur 5 min), *à traiter* au-delà de ×6 sur 6 h.
+
+La latence est mesurée requête par requête si les services publient l'histogramme de
+`http.server.requests` ; sans histogramme (configuration actuelle), par tranches de 5 min dont la
+latence moyenne reste sous le seuil. Pour activer la mesure par requête, ajouter dans
+`application.yaml` des services, sans reconstruire Vigie :
+
+```yaml
+management:
+  metrics:
+    distribution:
+      slo:
+        "[http.server.requests]": 300ms,500ms,1s
+```
 
 ## Développer
 
@@ -29,7 +65,7 @@ les adresses internes du namespace `supervision`.
 ## Publier
 
 ```bash
-docker buildx build --platform linux/arm64 --push -t ghcr.io/matthieu-dgl/guichet-vigie:0.1.0 .
+docker buildx build --platform linux/arm64 --push -t ghcr.io/matthieu-dgl/guichet-vigie:0.2.0 .
 ```
 
 Le paquet GHCR doit être **public** pour que les nœuds puissent le tirer (comme les images Guichet).

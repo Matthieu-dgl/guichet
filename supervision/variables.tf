@@ -129,7 +129,7 @@ variable "grafana_node_port" {
 variable "vigie_image" {
   description = "Image arm64 de Vigie, construite depuis ./vigie et publiée dans un registre accessible au cluster."
   type        = string
-  default     = "ghcr.io/matthieu-dgl/guichet-vigie:0.1.0"
+  default     = "ghcr.io/matthieu-dgl/guichet-vigie:0.2.0"
 }
 
 variable "vigie_node_port" {
