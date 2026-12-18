@@ -21,13 +21,19 @@ import type { RequestHandler } from './$types';
 const STEP = 3600;
 const WINDOW = SLO_WINDOW_DAYS * 86400;
 const HOURS = WINDOW / STEP;
-const CACHE_MS = 60_000;
+const CACHE_MS = 20_000;
 
 const HTTP = 'job="kubernetes-pods", uri!~"/actuator.*"';
 const COUNT = 'http_server_requests_seconds_count';
 const SUM = 'http_server_requests_seconds_sum';
 const BUCKET = 'http_server_requests_seconds_bucket';
 const UP = '(max by (app) (up{job="kubernetes-pods"}))';
+/**
+ * 1 si le Deployment du service a au moins un réplica disponible, 0 sinon : kube-state-metrics publie
+ * la série même à 0 réplica, donc un arrêt (volontaire ou non) compte comme des minutes ratées.
+ */
+const AVAILABLE =
+	'(max by (app) (label_replace(kube_deployment_status_replicas_available, "app", "$1", "deployment", "(.+)")) > bool 0)';
 const NODE_READY = '(max by (node) (kube_node_status_condition{condition="Ready", status="true"}))';
 const API = 'verb!~"WATCH|CONNECT"';
 
@@ -83,6 +89,8 @@ async function compute(): Promise<SloReport> {
 		withBuckets,
 		upGood,
 		upTotal,
+		availGood,
+		availTotal,
 		nodesGood,
 		nodesTotal,
 		apiTotal,
@@ -101,6 +109,8 @@ async function compute(): Promise<SloReport> {
 		inst('histogrammes de latence', `count by (app) (${BUCKET}{${HTTP}})`),
 		rng('SLO joignabilité', `sum_over_time(${UP}[1h:1m])`),
 		rng('SLO joignabilité (total)', `count_over_time(${UP}[1h:1m])`),
+		rng('SLO réplicas disponibles', `sum_over_time(${AVAILABLE}[1h:1m])`),
+		rng('SLO réplicas disponibles (total)', `count_over_time(${AVAILABLE}[1h:1m])`),
 		rng('SLO nœuds', `sum(sum_over_time(${NODE_READY}[1h:1m]))`),
 		rng('SLO nœuds (total)', `sum(count_over_time(${NODE_READY}[1h:1m]))`),
 		rng('SLO API Kubernetes', `sum(increase(apiserver_request_total{${API}}[1h]))`),
@@ -150,6 +160,8 @@ async function compute(): Promise<SloReport> {
 	const buckets = new Set(withBuckets.map((s) => s.metric.app));
 	const up = hourly(upGood);
 	const upAll = hourly(upTotal);
+	const avail = hourly(availGood);
+	const availAll = hourly(availTotal);
 	const bucketH = byThreshold(bucketGood.map((m) => hourly(m)));
 	const bucket5 = byThreshold(bucketGood5.map((s) => instant(s)));
 	const sliceH = byThreshold(sliceGood.map((m) => hourly(m)));
@@ -323,16 +335,20 @@ async function compute(): Promise<SloReport> {
 					})
 		);
 
+		// Réplicas disponibles (arrêts compris) ; à défaut de Deployment, la collecte Prometheus
+		const byDeployment = availAll.has(app);
 		slos.push(
 			build({
 				scope: app,
 				kind: 'uptime',
 				title: 'Joignabilité',
-				sliLabel: 'Minutes où au moins une instance répond à Prometheus',
+				sliLabel: byDeployment
+					? 'Minutes avec au moins un réplica disponible (arrêts compris)'
+					: 'Minutes où au moins une instance répond à Prometheus',
 				unit: 'minutes',
 				target: t.uptime,
-				good: up.get(app),
-				total: upAll.get(app)
+				good: byDeployment ? avail.get(app) : up.get(app),
+				total: byDeployment ? availAll.get(app) : upAll.get(app)
 			})
 		);
 	}

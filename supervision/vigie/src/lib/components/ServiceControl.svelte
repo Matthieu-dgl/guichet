@@ -92,16 +92,20 @@
 
 	{#if slos.length}
 		<div class="slos">
-			<div class="slo-head"><span>SLO / SLA sur 7 j</span><span>SLI</span><span>Budget</span><span></span></div>
+			<div class="slo-head"><span>SLO / SLA</span><span>SLI 7 j · 1 h</span><span>Budget</span><span></span></div>
 			{#each slos as s (s.id)}
 				{@const st = SLO_STATES[s.state]}
 				{@const remaining = s.budgetRemaining}
+				{@const hour = s.windows.find((x) => x.key === '1 h')?.sli ?? null}
 				<button class="slo" onclick={() => onslo(s.id)} title="{s.sliLabel} — voir le détail">
 					<span class="slo-name">
 						<span class="slo-title">{s.title}</span>
 						<span class="slo-target">SLO {f.sli(s.objective)} · SLA {f.sli(s.sla)}</span>
 					</span>
-					<strong class="t-{st.tone}">{f.sli(s.sli)}</strong>
+					<span class="slo-sli">
+						<strong class="t-{st.tone}">{f.sli(s.sli)}</strong>
+						<small class={hour !== null && hour < s.sla ? 't-crit' : hour !== null && hour < s.objective ? 't-warn' : ''}>1 h : {f.sli(hour)}</small>
+					</span>
 					<span class="slo-budget">
 						<span class="bar {remaining === null ? 'muted' : remaining < 25 ? 'crit' : remaining < 50 ? 'warn' : 'ok'}">
 							<span style:width="{Math.max(0, Math.min(100, remaining ?? 0))}%"></span>
@@ -343,7 +347,7 @@
 	.slo-head,
 	.slo {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 70px 88px 92px;
+		grid-template-columns: minmax(0, 1fr) 84px 80px 92px;
 		align-items: center;
 		gap: 8px;
 	}
@@ -383,10 +387,24 @@
 		font-size: 11px;
 		color: var(--text-faint);
 	}
-	.slo strong {
-		font-size: 15px;
+	.slo-sli {
+		display: grid;
+		justify-items: end;
 		font-variant-numeric: tabular-nums;
-		text-align: right;
+	}
+	.slo-sli strong {
+		font-size: 15px;
+	}
+	.slo-sli small {
+		font-size: 11px;
+		color: var(--text-faint);
+		white-space: nowrap;
+	}
+	.slo-sli small.t-warn {
+		color: var(--warn);
+	}
+	.slo-sli small.t-crit {
+		color: var(--crit);
 	}
 	.slo-budget {
 		display: grid;

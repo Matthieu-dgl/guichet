@@ -44,7 +44,7 @@ Prometheus. Objectifs et engagements se règlent dans [src/lib/slo.ts](src/lib/s
 |-----|-----|---------------------------|
 | Disponibilité (par service) | requêtes HTTP sans 5xx, hors Actuator | 99,5 % / 99 % (payment : 99,9 % / 99,5 %) |
 | Latence (par service) | requêtes sous le seuil (catalogue 300 ms, reservation 500 ms, payment 1 s) | 99 % / 95 % |
-| Joignabilité (par service) | minutes où au moins une instance répond à Prometheus | 99,5 % / 99 % |
+| Joignabilité (par service) | minutes avec au moins un réplica disponible, **arrêts compris** (kube-state-metrics) | 99,5 % / 99 % |
 | Nœuds prêts | minutes-nœud à l'état Ready | 99,5 % / 99 % |
 | API Kubernetes | requêtes sans 5xx, hors WATCH | 99,9 % / 99,5 % |
 
@@ -82,7 +82,7 @@ les adresses internes du namespace `supervision`.
 ## Publier
 
 ```bash
-docker buildx build --platform linux/arm64 --push -t ghcr.io/matthieu-dgl/guichet-vigie:0.2.1 .
+docker buildx build --platform linux/arm64 --push -t ghcr.io/matthieu-dgl/guichet-vigie:0.2.2 .
 ```
 
 Le paquet GHCR doit être **public** pour que les nœuds puissent le tirer (comme les images Guichet).

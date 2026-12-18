@@ -24,7 +24,7 @@
 	const RANGES: RangeKey[] = ['15m', '1h', '6h', '24h'];
 	const REFRESH_MS = 15_000;
 	const CONTROL_REFRESH_MS = 5_000;
-	const SLO_REFRESH_MS = 60_000;
+	const SLO_REFRESH_MS = 20_000;
 
 	type View = 'overview' | 'services' | 'slo' | 'endpoints' | 'infra' | 'workloads' | 'logs' | 'collecte';
 	const VIEWS: { id: View; label: string; title: string; subtitle: string; icon: string }[] = [
@@ -1063,7 +1063,7 @@
 		{/if}
 
 		<footer>
-			Métriques toutes les 15 s · pilotage toutes les 5 s · SLO toutes les minutes · Prometheus, Loki et API Kubernetes
+			Métriques toutes les 15 s · pilotage toutes les 5 s · SLO toutes les 20 s · Prometheus, Loki et API Kubernetes
 		</footer>
 	</main>
 </div>
