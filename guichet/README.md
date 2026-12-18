@@ -8,7 +8,7 @@ Ce dossier contient cinq briques :
 | `catalogue-service/` | **Catalogue** : événements, lieux, séances, grilles tarifaires       | Spring Boot 4.2, Java 25, PostgreSQL 18, Flyway    |
 | `reservation-service/` | **Réservation** : places prises par séance, réservations, annulations, outbox des e-mails | Spring Boot 4.2, Java 25, PostgreSQL 18, Flyway  |
 | `payment-service/`   | **Paiement** : PaymentIntents Stripe, annulations, remboursements    | Spring Boot 4.2, Java 25, stripe-java, PostgreSQL 18 |
-| `notification-service/` | **Notifications** : e-mails de confirmation, d'annulation, d'expiration | Python 3.14, FastAPI, Jinja2, smtplib (Mailpit en test) |
+| `notification-service/` | **Notifications** : e-mails de confirmation (avec le **billet en QR code**), d'annulation, d'expiration | Python 3.14, FastAPI, Jinja2, segno, smtplib (Mailpit en test) |
 | `front/`             | Site public : programmation, fiches événement, réservation, paiement | Next.js 16, React 19, Tailwind 4, Motion, Stripe Elements |
 
 ```

@@ -101,3 +101,26 @@ def test_formats_prices_and_dates_in_french():
     assert format_price(5950) == "59,50 €"
     assert format_price(123456) == "1 234,56 €"
     assert format_date(datetime(2026, 7, 14, 19, 30, tzinfo=timezone.utc)) == "Mardi 14 juillet 2026 à 21h30"
+
+
+def test_confirmation_carries_the_ticket_qr_code_inline_and_as_attachment(client, inbox):
+    messages, _ = inbox
+    client.post("/api/v1/notifications", json=message())
+
+    email = messages[0]
+    html = email.get_body(("html",)).get_content()
+    assert 'src="cid:billet@guichet.local"' in html
+    inline = [p for p in email.walk() if p["Content-ID"] == "<billet@guichet.local>"]
+    assert len(inline) == 1 and inline[0].get_content_type() == "image/png"
+    assert inline[0].get_content_disposition() == "inline"
+    attachments = [p for p in email.iter_attachments() if p.get_filename() == "billet-K7QM-3XPA.png"]
+    assert len(attachments) == 1
+    assert attachments[0].get_content().startswith(b"\x89PNG")
+    assert "billet-K7QM-3XPA.png" in email.get_body(("plain",)).get_content()
+
+
+def test_only_the_confirmation_has_a_ticket(client, inbox):
+    messages, _ = inbox
+    client.post("/api/v1/notifications", json=message("RESERVATION_CANCELLED"))
+
+    assert not any(p.get_content_type() == "image/png" for p in messages[0].walk())

@@ -57,6 +57,13 @@
               <p style="margin:4px 0 0;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:26px;letter-spacing:0.12em;font-weight:bold;color:#6d28d9;">{{ r.reference }}</p>
             </td>
           </tr>
+          {% block ticket_row %}
+          <tr>
+            <td style="padding:16px 32px 0;">
+              {% block ticket %}{% endblock %}
+            </td>
+          </tr>
+          {% endblock %}
           <tr>
             <td style="padding:16px 32px 8px;font-size:15px;line-height:1.6;">
               {% block outro %}{% endblock %}

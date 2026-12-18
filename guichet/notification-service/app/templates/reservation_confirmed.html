@@ -4,6 +4,17 @@
 {% block intro %}
 <p style="margin:0;">{% if r.paid %}Votre paiement est bien reçu et vos places sont confirmées.{% else %}Vos places sont confirmées.{% endif %} Les voici :</p>
 {% endblock %}
+{% block ticket %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:2px dashed #c9c6dc;border-radius:16px;">
+  <tr>
+    <td align="center" style="padding:20px;">
+      <p style="margin:0 0 10px;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#7a7d99;">Votre billet · {{ r.seats }} place{{ "s" if r.seats > 1 }}</p>
+      <img src="cid:{{ ticket_cid }}" width="200" height="200" alt="QR code du billet {{ r.reference }}" style="display:block;width:200px;height:200px;">
+      <p style="margin:10px 0 0;font-size:13px;color:#4b4e6b;">Présentez ce QR code à l'entrée, sur votre téléphone ou imprimé.</p>
+    </td>
+  </tr>
+</table>
+{% endblock %}
 {% block outro %}
 <p style="margin:0;">Gardez cette référence : avec votre adresse e-mail, elle permet de retrouver ou d'annuler votre réservation depuis n'importe quel appareil.</p>
 {% endblock %}

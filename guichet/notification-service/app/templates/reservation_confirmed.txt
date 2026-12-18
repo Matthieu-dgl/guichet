@@ -5,6 +5,8 @@ Bonjour {{ r.first_name }},
 
 {% include "_details.txt" %}
 
+Votre billet est le QR code joint (billet-{{ r.reference }}.png) : présentez-le à l'entrée.
+
 Gardez cette référence : avec votre adresse e-mail, elle permet de retrouver ou d'annuler votre réservation.
 Voir ma réservation : {{ reservation_url }}
 

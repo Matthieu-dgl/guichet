@@ -37,7 +37,7 @@ variable "payment_image" {
 variable "notification_image" {
   description = "Image arm64 du service notification (Python), publiée dans un registre accessible au cluster."
   type        = string
-  default     = "ghcr.io/matthieu-dgl/guichet-notification:0.1.0"
+  default     = "ghcr.io/matthieu-dgl/guichet-notification:0.2.1"
 }
 
 variable "mailpit_image" {

@@ -1,12 +1,13 @@
 [project]
 name = "notification-service"
-version = "0.1.0"
+version = "0.2.1"
 description = "Guichet - service notification : e-mails aux clients (SMTP, Mailpit en test)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.120",
     "uvicorn>=0.38",
     "jinja2>=3.1",
+    "segno>=1.6",
     "tzdata>=2025.2",
 ]
 

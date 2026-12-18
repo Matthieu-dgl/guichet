@@ -1,10 +1,12 @@
 """Gabarits des e-mails (Jinja2) et mise en forme française : prix, dates à l'heure de Paris."""
 
-from dataclasses import dataclass
+import io
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import segno
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
 from .models import NotificationRequest
@@ -43,10 +45,30 @@ def format_date(moment: datetime) -> str:
 
 
 @dataclass(frozen=True)
+class Image:
+    """Image jointe à l'e-mail : affichée dans le HTML (cid) et proposée en pièce jointe."""
+
+    cid: str
+    filename: str
+    data: bytes
+
+
+@dataclass(frozen=True)
 class RenderedEmail:
     subject: str
     text: str
     html: str
+    images: list[Image] = field(default_factory=list)
+
+
+TICKET_CID = "billet@guichet.local"
+
+
+def ticket_qr_code(content: str) -> bytes:
+    """QR code PNG du billet (correction d'erreur moyenne, lisible même un peu abîmé)."""
+    buffer = io.BytesIO()
+    segno.make_qr(content, error="m").save(buffer, kind="png", scale=8, border=2, dark="#1a1c2e")
+    return buffer.getvalue()
 
 
 class Renderer:
@@ -70,10 +92,17 @@ class Renderer:
             "event_url": f"{self.front_base_url}/evenements/{reservation.event_slug}",
             "programme_url": f"{self.front_base_url}/#programmation",
         }
+        images: list[Image] = []
+        if request.type == "RESERVATION_CONFIRMED":
+            # Le billet : un QR code qui ouvre la réservation (référence + lien), à présenter à l'entrée
+            context["ticket_cid"] = TICKET_CID
+            images.append(Image(TICKET_CID, f"billet-{reservation.reference}.png",
+                                ticket_qr_code(context["reservation_url"])))
         name = TEMPLATES[request.type]
         subject = SUBJECTS[request.type].format(title=reservation.event_title, reference=reservation.reference)
         return RenderedEmail(
             subject=subject,
             text=self.env.get_template(f"{name}.txt").render(context),
             html=self.env.get_template(f"{name}.html").render(context),
+            images=images,
         )

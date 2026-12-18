@@ -27,6 +27,14 @@ class Mailer:
             message["X-Guichet-Notification-Id"] = notification_id
         message.set_content(email.text)
         message.add_alternative(email.html, subtype="html")
+        if email.images:
+            html_part = message.get_payload()[1]
+            for image in email.images:
+                # Dans le corps HTML (src="cid:…") et en pièce jointe, pour l'imprimer ou le montrer
+                html_part.add_related(image.data, maintype="image", subtype="png", cid=f"<{image.cid}>",
+                                      disposition="inline", filename=image.filename)
+            for image in email.images:
+                message.add_attachment(image.data, maintype="image", subtype="png", filename=image.filename)
 
         try:
             with self._connect() as smtp:
