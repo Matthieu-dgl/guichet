@@ -1,6 +1,6 @@
 {
   "name": "vigie",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Vigie : tableau de bord de supervision du cluster Guichet (Prometheus + Loki)",
   "private": true,
   "type": "module",

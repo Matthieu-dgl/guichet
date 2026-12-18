@@ -5,6 +5,7 @@
 	import Meter from '#lib/components/Meter.svelte';
 	import ServiceControl from '#lib/components/ServiceControl.svelte';
 	import SloPanel from '#lib/components/SloPanel.svelte';
+	import SloHistory from '#lib/components/SloHistory.svelte';
 	import Sparkline from '#lib/components/Sparkline.svelte';
 	import WorkloadTable from '#lib/components/WorkloadTable.svelte';
 	import * as f from '#lib/format.ts';
@@ -753,6 +754,7 @@
 			<!-- ================= SLO & SLA ================= -->
 			{#if view === 'slo'}
 				<SloPanel report={slo} failure={sloFailure} focus={sloFocus} />
+				<SloHistory />
 			{/if}
 
 			<!-- ================= Endpoints ================= -->

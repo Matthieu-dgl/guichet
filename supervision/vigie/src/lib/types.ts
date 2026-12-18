@@ -325,3 +325,39 @@ export interface ControlState {
 	journal: ActionRecord[];
 	error?: string;
 }
+
+// --- Historique SLI (données de test simulées) ---
+
+export type HistoryGranularity = 'day' | 'week' | 'month';
+
+export interface HistoryPeriod {
+	label: string;
+	start: number; // millisecondes
+	end: number;
+}
+
+export interface SloHistorySeries {
+	id: string;
+	scope: string;
+	kind: SloKind;
+	title: string;
+	unit: string;
+	objective: number;
+	sla: number;
+	/** Une valeur par période, dans l'ordre de `periods` */
+	values: { sli: number | null; good: number; total: number }[];
+	/** SLI sur l'ensemble des périodes affichées */
+	sli: number | null;
+	/** Événements ratés sur l'ensemble des périodes */
+	bad: number;
+	incidents: { day: number; label: string }[];
+}
+
+export interface SloHistory {
+	/** Toujours vrai : ces valeurs sont fabriquées, pas mesurées */
+	simulated: true;
+	granularity: HistoryGranularity;
+	generatedAt: number;
+	periods: HistoryPeriod[];
+	slos: SloHistorySeries[];
+}

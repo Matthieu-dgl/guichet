@@ -65,6 +65,13 @@ management:
         "[http.server.requests]": 300ms,500ms,1s
 ```
 
+### Historique (données de test)
+
+Prometheus ne garde que 7 jours. Pour montrer des tendances plus longues, la vue « SLO & SLA » propose un
+**historique simulé** (bandeau « Données de test simulées ») par jour (30 j), semaine (12 sem.) ou mois
+(6 mois) : valeurs déterministes générées par `src/lib/server/demo.ts`, avec quelques incidents placés,
+évaluées contre les vrais SLO et SLA de `src/lib/slo.ts`. API : `GET /api/slo/history?granularity=day|week|month`.
+
 ## Développer
 
 Depuis `PROD/supervision/vigie/`, avec Node 24 et pnpm :
@@ -82,7 +89,7 @@ les adresses internes du namespace `supervision`.
 ## Publier
 
 ```bash
-docker buildx build --platform linux/arm64 --push -t ghcr.io/matthieu-dgl/guichet-vigie:0.2.2 .
+docker buildx build --platform linux/arm64 --push -t ghcr.io/matthieu-dgl/guichet-vigie:0.2.3 .
 ```
 
 Le paquet GHCR doit être **public** pour que les nœuds puissent le tirer (comme les images Guichet).

@@ -17,6 +17,8 @@
 		thresholds?: Threshold[];
 		/** Couleur imposée par nom de série (sinon la palette, dans l'ordre) */
 		colors?: Record<string, string>;
+		/** Libellé imposé pour un instant (secondes), ex. une période agrégée */
+		timeLabel?: (t: number) => string;
 		empty?: string;
 	}
 
@@ -35,6 +37,7 @@
 		min = 0,
 		thresholds = [],
 		colors = {},
+		timeLabel,
 		empty = 'Aucune donnée sur la période'
 	}: Props = $props();
 
@@ -205,7 +208,7 @@
 			{/each}
 			{#each xTicks as tick}
 				<text class="axis" x={x(tick)} y={height - 6} text-anchor="middle">
-					{spansDays ? `${day(tick * 1000)} ${clock(tick * 1000)}` : clock(tick * 1000)}
+					{timeLabel ? timeLabel(tick) : spansDays ? `${day(tick * 1000)} ${clock(tick * 1000)}` : clock(tick * 1000)}
 				</text>
 			{/each}
 
@@ -231,7 +234,7 @@
 				style:left="{Math.min(tooltip.left + 12, width - 220)}px"
 				style:top="{PAD.top}px"
 			>
-				<div class="tooltip-time">{spansDays ? `${day(tooltip.t * 1000)} ${clock(tooltip.t * 1000)}` : clock(tooltip.t * 1000)}</div>
+				<div class="tooltip-time">{timeLabel ? timeLabel(tooltip.t) : spansDays ? `${day(tooltip.t * 1000)} ${clock(tooltip.t * 1000)}` : clock(tooltip.t * 1000)}</div>
 				{#each tooltip.rows.slice(0, 8) as row}
 					<div class="tooltip-row">
 						<span class="swatch" style:background={row.color}></span>
